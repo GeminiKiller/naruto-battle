@@ -54,7 +54,7 @@
       this.shape = shape; this.most = most;
       const { video, frame, small } = this, vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
       const w0 = Math.min(vw, vh * shape), h0 = Math.min(vh, vw / shape), k = Math.min(1, most / Math.max(w0, h0));
-      this.crop = { x: (vw - w0) / 2, y: (vh - h0) * 0.4, w: w0, h: h0, vw, vh };
+      this.crop = { x: (vw - w0) / 2, y: (vh - h0) * 0.4, w: w0, h: h0, vw, vh }; this.aim = this.crop.y;
       const W = Math.round(w0 * k / 2) * 2, H = Math.round(h0 * k / 2) * 2;
       if (frame.w === W && frame.h === H) return;
       frame.c.width = frame.w = W; frame.c.height = frame.h = H;
@@ -70,6 +70,15 @@
       const { crop } = this;
       x.setTransform(-1, 0, 0, 1, w, 0); x.drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, w, h); x.setTransform(1, 0, 0, 1, 0, 0);
     }
+    // A phone held upright sees far more than the panel shows. Then the panel keeps the top of
+    // your head near its upper edge, because the hands are beside and below it. It only moves
+    // when that is clearly off, and never during an effect that stands on the picture.
+    look(still) {
+      const { crop, matte } = this, spare = crop.vh - crop.h; if (spare < 0.05 * crop.h || !this.someone || still) return;
+      const to = clamp(crop.y + (matte.box.top - 0.08) * crop.h, 0, spare);
+      if (Math.abs(to - this.aim) > 0.09 * crop.h) this.aim = to;
+    }
+    follow(dt) { const { crop } = this, d = this.aim - crop.y; if (Math.abs(d) < 1) return; crop.y += d * Math.min(1, dt * 5); if (Math.abs(this.aim - crop.y) < 1) crop.y = this.aim; this.room.forget(); }
     get aspect() { return this.frame.w / this.frame.h; }
     get someone() { return this.matte.ready && this.matte.area > 0.015; }
 
@@ -77,7 +86,7 @@
     // Returns false as long as there is no picture.
     step(now, need) {
       const { video, vision, world } = this, fresh = !!this.stream && video.readyState >= 2 && video.currentTime !== this.seenTime;
-      if (fresh) { this.seenTime = video.currentTime; this.grab(); }
+      if (fresh) { this.seenTime = video.currentTime; this.follow(Math.min(0.2, (now - (this.grabbedAt || now)) / 1000)); this.grabbedAt = now; this.grab(); }
       world.fresh = false; if (this.seenTime < 0) return false;
       if (vision.ready) this.sense(now, fresh, need);
       return true;
@@ -100,7 +109,7 @@
         this.peopleAt = now;
         small.x.drawImage(frame.c, 0, 0, small.c.width, small.c.height);
         const known = now - this.handsRan < Math.max(200, vision.cost.hands * 2.2) ? this.hands : [];
-        matte.update(vision.people(small.c, frame.c), small.w, small.h, known, aspect, all ? room.bare(small, matte) : null);
+        matte.update(vision.people(small.c, frame.c), small.w, small.h, known, aspect, all ? room.bare(small, matte) : null); this.look(all);
         if (sure && !all && now - this.learnedAt > 250) { this.learnedAt = now; room.learn(frame.c, matte); }
         if (need.cut) { this.cut = this.cutout.render(frame.c, matte, need.look); world.fresh = true; }
       }

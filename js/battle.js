@@ -18,7 +18,7 @@
     chidori: { tip: 'Index and little finger', name: 'Chidori', short: 'Chidori', kanji: '千鳥', rgb: '143,130,255', how: 'Index and little finger up' },
     swap: { tip: 'Thumbs up', name: 'Substitution', short: 'Swap', kanji: '変わり身の術', rgb: '73,190,103', how: 'Thumbs up', does: 'Dodges whatever hits you in the next second.' },
     clone: { tip: 'Cross your fingers', name: 'Shadow clone', short: 'Clones', kanji: '影分身の術', rgb: '255,142,46', how: 'Cross two fingers of each hand', one: 'Two fingers, sideways', does: 'Your clones take the next two hits.' },
-    teleport: { tip: 'Two fingers', name: 'Teleport', short: 'Teleport', kanji: '飛雷神の術', rgb: '255,212,0', how: 'Two fingers up', does: 'You are behind it. Your next attack cannot be stopped.' },
+    teleport: { tip: 'Two fingers', name: 'Teleport', short: 'Teleport', kanji: '飛雷神の術', rgb: '255,212,0', how: 'Two fingers up', does: 'You are behind it. Only a dodge can stop your next attack.' },
     sharingan: { tip: 'Make a ring', name: 'Sharingan', short: 'Sharingan', kanji: '写輪眼', rgb: '232,60,68', how: 'Thumb and index make a ring', does: 'You see its next sign, and its attacks are slower.' },
     cloak: { tip: 'Raise a fist', name: 'Nine tails', short: 'Nine tails', kanji: '九尾の衣', rgb: '255,110,50', how: 'Raise a fist', does: 'You hit harder and get hurt less.' }
   };
@@ -77,13 +77,14 @@
     // A power has to be seen twice in a row: on a slow device one bad look would last long
     // enough to light it.
     for (const k of ['L', 'R']) { const h = palms[k], was = glimpse[k]; glimpse[k] = h && h.power; if (h && was !== h.power) palms[k] = null; }
-    const palm = palms.R || palms.L, name = pressed ? null : seal || (palm && palm.power) || null;
+    const palm = palms.R || palms.L, name = seal || (palm && palm.power) || null;
     if (palm) hand = palm;
     if (hands.length) {
       const n = hands.length, to = { x: hands.reduce((t, h) => t + h.palm.x, 0) / n, y: hands.reduce((t, h) => t + h.palm.y, 0) / n, size: Math.max(...hands.map(h => h.size)) * (n > 1 ? 1.25 : 1) }, a = w.at;
       w.at = a ? { x: a.x + (to.x - a.x) * 0.5, y: a.y + (to.y - a.y) * 0.5, size: a.size + (to.size - a.size) * 0.5 } : to;
     } else if (!hold.seal) w.at = null;
     if (!fight || fight.phase !== 'fight') { hold.reset(); w.palms = { L: null, R: null }; w.held = null; w.charge = 0; sound.charge(0); return; }
+    if (pressed) return; // a tapped sign is being held instead
     // The ball of light grows in the hand that calls it, and only if it can be thrown.
     const lit = !seal && palm && hold.spent !== palm.power && !fight.blocked(YOU, palm.power);
     w.palms = { L: lit && palms.L === palm ? palm : null, R: lit && palms.R === palm ? palm : null };
@@ -387,7 +388,7 @@
   function goLearn() {
     clear(); learned.clear(); mode = 'learn'; bot = null; resetBoard(); state('live');
     fight = new Fight({ round: Infinity, free: true, endless: true, start: 100, regen: 400, ready: 0.4 });
-    const cast = fight.cast.bind(fight); fight.cast = (who, name) => { const why = cast(who, name); if (!why && !learned.has(name)) { learned.add(name); if (!prefs.known.includes(name)) { prefs.known.push(name); keep(); } say(`<b>That was ${JUTSU[name].name}.</b> ${JUTSU[name].does || `It beats ${JUTSU[COST[name].beats].name}.`}`, 3); if (!lesson()) ending = setTimeout(() => { menu('You know all nine.', 'Attacks beat each other in a circle: dragon, fire, Rasengan, Chidori, and back to dragon. Now try them on your shadow.', true); }, 4200); } fight.fighters[RIVAL].health = Math.max(40, fight.fighters[RIVAL].health); return why; };
+    const cast = fight.cast.bind(fight); fight.cast = (who, name) => { const why = cast(who, name); if (!why && !learned.has(name)) { learned.add(name); if (!prefs.known.includes(name)) { prefs.known.push(name); keep(); } say(`<b>That was ${JUTSU[name].name}.</b> ${JUTSU[name].does || `It beats ${JUTSU[COST[name].beats].name}.`}`, 3); if (!lesson()) ending = setTimeout(() => { menu('You know all nine.', 'Dragon beats fire, fire beats Rasengan, Rasengan beats Chidori, Chidori beats dragon. Now try them on your shadow.', true); }, 4200); } fight.fighters[RIVAL].health = Math.max(40, fight.fighters[RIVAL].health); return why; };
   }
 
   let lock = null;
@@ -403,7 +404,7 @@
 
   $('fight').addEventListener('click', () => begin(goCopy)); $('learn').addEventListener('click', () => begin(goLearn));
   $('sound').addEventListener('click', () => { mute(!prefs.muted); sound.unlock(); });
-  $('leave').addEventListener('click', () => menu('Fight your own shadow.', 'Make a hand sign at your camera and the jutsu flies across the page.'));
+  $('leave').addEventListener('click', () => menu('Fight your own shadow.', 'Make a hand sign at your camera and the jutsu flies across the page. Your rival is a dark copy of you.'));
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.key === 'Escape' && mode !== 'menu') return $('leave').click();

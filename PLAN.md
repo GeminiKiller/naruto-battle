@@ -23,7 +23,7 @@ When two attacks meet, the stronger one goes through and hits harder. Any other 
 
 ## Build order
 
-1. **Fight a bot.** A dark clone, made from your own camera picture. Easy, normal and hard.
+1. **Fight a bot.** Done. A dark clone, made from your own camera picture. Easy, normal and hard.
 2. **Speed test** with live video from a second player, on phones.
 3. **Fight a friend by link.** Two browsers connect directly with
    [Trystero](https://github.com/dmotz/trystero): free, no account, and it works from GitHub Pages.
