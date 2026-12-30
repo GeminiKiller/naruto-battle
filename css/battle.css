@@ -1,0 +1,216 @@
+/*
+ * The page is a manga page: white paper, ink frames, one lean for every slanted edge. One
+ * cut runs between the two fighters, and only the attacks cross it.
+ */
+:root {
+  --ink: #15131c;
+  --paper: #fff;
+  --tone: #dfe2ec;
+  --mute: #565266;
+  --glow: #ffd400;
+  --blood: #e5202b;
+  --focus: #0a84ff;
+  --k: 0.105;           /* the lean, 6 degrees, as width per height */
+  --lean: 6deg;
+  --line: 4px;
+  --gap: 9px;
+  --show: "Dela Gothic One", "Arial Black", "Hiragino Sans", sans-serif;
+  --read: "M PLUS 1p", "Hiragino Sans", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { font: 500 16px/1.4 var(--read); height: 100vh; height: 100dvh; overflow: hidden; }
+b { font-weight: 800; }
+button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.feed { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+
+.page { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; padding: 12px 20px 16px; }
+
+/* ------------------------------------------------------------------ *
+ *  Health, chakra, time
+ * ------------------------------------------------------------------ */
+.hud { display: grid; grid-template-columns: 1fr 92px 1fr; gap: 14px; align-items: center; }
+.side { position: relative; display: grid; grid-template: "who pips marks" 24px "health health health" 22px "chakra chakra chakra" 11px / auto auto 1fr; gap: 3px 10px; align-items: center; min-width: 0; }
+.side.foe { direction: rtl; }
+.side.foe > * { direction: ltr; }
+.who { grid-area: who; font: 400 18px/1 var(--show); white-space: nowrap; }
+.pips { grid-area: pips; display: flex; gap: 5px; }
+.pips i { width: 15px; height: 15px; border: 3px solid var(--ink); transform: skewX(calc(-1 * var(--lean))); }
+.pips i.on { background: var(--glow); }
+.health, .chakra { position: relative; border: 3px solid var(--ink); background: var(--ink); transform: skewX(calc(-1 * var(--lean))); overflow: hidden; height: 100%; }
+.health { grid-area: health; }
+.chakra { grid-area: chakra; border-width: 2px; width: 72%; }
+.health i, .health u, .chakra i { position: absolute; inset: 0; transform-origin: 0 0; transform: scaleX(var(--v, 1)); }
+.you .health i, .you .health u, .you .chakra i { transform-origin: 100% 0; }
+.health i { background: #37c871; }
+.health.low i { background: var(--blood); }
+.health u { background: #fff; transition: transform .5s .35s cubic-bezier(.3, 0, .2, 1); }
+.chakra i { background: #2b9df4; }
+.you .chakra { justify-self: end; }
+.marks { grid-area: marks; display: flex; gap: 6px; justify-self: end; font: 800 12px/1 var(--read); }
+.marks span { background: var(--spot); color: var(--ink); padding: 4px 7px; transform: skewX(calc(-1 * var(--lean))); white-space: nowrap; }
+.clock { display: grid; place-items: center; height: 60px; background: var(--ink); color: var(--paper); transform: skewX(calc(-1 * var(--lean))); }
+.clock b { font: 400 34px/1 var(--show); transform: skewX(var(--lean)); font-variant-numeric: tabular-nums; }
+.clock.late { background: var(--blood); }
+
+/* ------------------------------------------------------------------ *
+ *  The arena: two panels and one cut
+ * ------------------------------------------------------------------ */
+.arena { position: relative; container-type: size; min-height: 0; }
+.panel { position: absolute; background: var(--ink); clip-path: var(--cut); }
+.panel > .face { position: absolute; inset: var(--line); background: var(--paper); clip-path: var(--cut); overflow: hidden; container-type: size; }
+.panel canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.me { --d: calc(100cqh * var(--k)); left: 0; top: 0; bottom: 0; width: 58%; --cut: polygon(0 0, 100% 0, calc(100% - var(--d)) 100%, 0 100%); }
+.rival { --d: calc(100cqh * var(--k)); right: 0; top: 0; bottom: 0; width: calc(42% + 100cqh * var(--k) - var(--gap)); --cut: polygon(var(--d) 0, 100% 0, 100% 100%, 0 100%); }
+#air { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.panel.out canvas { filter: grayscale(1) contrast(1.25); }
+.panel.hurt { animation: hurt .28s linear; }
+@keyframes hurt { 0% { filter: invert(1); translate: 0; } 22% { filter: none; translate: 10px -6px; } 45% { translate: -9px 5px; } 70% { translate: 5px 3px; } 100% { translate: 0; } }
+
+/* Title card of a jutsu: an ink strip along the outer edge. */
+.card { position: absolute; top: 0; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 5cqh 9px 4cqh; background: var(--ink); color: var(--paper); clip-path: inset(0 0 100% 0); visibility: hidden; pointer-events: none; }
+.me .card { left: 3cqw; }
+.rival .card { right: 3cqw; top: 58px; height: calc(100% - 58px); }
+.card b { font: 400 min(8.500cqh, 44px)/1 var(--show); writing-mode: vertical-rl; white-space: nowrap; }
+.card span { font: 800 12px/1.15 var(--read); color: var(--ink); background: var(--spot); padding: .4em .3em; margin-top: auto; width: min-content; min-width: 100%; text-align: center; }
+.card.in { visibility: visible; animation: card 1.35s cubic-bezier(.2, .9, .2, 1) both; }
+@keyframes card { 0% { clip-path: inset(0 0 100% 0); } 15%, 78% { clip-path: inset(0); animation-timing-function: cubic-bezier(.7, 0, .9, .4); } 100% { clip-path: inset(100% 0 0 0); } }
+
+/* What the rival is about to do, and what beats it. */
+.tell { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: stretch; background: var(--paper); border: var(--line) solid var(--ink); transform: skewX(calc(-1 * var(--lean))); opacity: 0; translate: 0 14px; transition: opacity .1s, translate .14s; pointer-events: none; max-width: 40%; }
+.tell.in { opacity: 1; translate: 0; }
+.tell .art { display: block; width: 92px; height: 92px; padding: 6px; background: linear-gradient(var(--spot) 0 0) no-repeat 0 100% / 100% calc(var(--v, 0) * 100%), color-mix(in srgb, var(--spot) 28%, #fff); }
+.tell .art svg { transform: skewX(var(--lean)); }
+.tell .words { padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; gap: 4px; transform: skewX(var(--lean)); }
+.tell b { font: 400 19px/1.1 var(--show); }
+.tell i { font-style: normal; font-size: 15px; line-height: 1.25; }
+.tell i:empty { display: none; }
+
+.coach { position: absolute; left: 14px; bottom: 14px; max-width: calc(58% - 100cqh * var(--k) - 30px); background: var(--paper); border: 3px solid var(--ink); padding: 9px 15px; transform: skewX(calc(-1 * var(--lean))); transition: opacity .15s; pointer-events: none; }
+.coach span { display: block; transform: skewX(var(--lean)); }
+.coach.off { opacity: 0; }
+
+.shout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; opacity: 0; text-align: center; }
+.shout b { font: 400 min(22cqh, 15cqw)/1 var(--show); color: var(--paper); -webkit-text-stroke: min(2.6cqh, 1.800cqw) var(--ink); paint-order: stroke fill; }
+.shout span { font: 800 clamp(15px, 2.800cqh, 22px)/1.2 var(--read); background: var(--ink); color: var(--paper); padding: 8px 16px; transform: skewX(calc(-1 * var(--lean))); }
+.shout span:empty { display: none; }
+.shout.in { animation: shout var(--secs, 1.4s) both; }
+@keyframes shout { 0% { opacity: 0; scale: 1.8; } 12% { opacity: 1; scale: 1; } 85% { opacity: 1; scale: 1.02; } 100% { opacity: 0; scale: .94; } }
+
+.tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; z-index: 3; }
+.tools button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--paper); border: 3px solid var(--ink); transform: skewX(calc(-1 * var(--lean))); }
+.tools button[aria-pressed="false"] { background: var(--ink); color: var(--paper); }
+.tools svg { width: 22px; height: 22px; transform: skewX(var(--lean)); fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tools svg .full { fill: currentColor; }
+.tools [aria-pressed="true"] .off, .tools [aria-pressed="false"] .on { display: none; }
+[data-state="menu"] #leave { display: none; }
+
+/* ------------------------------------------------------------------ *
+ *  The nine signs
+ * ------------------------------------------------------------------ */
+.signs { display: grid; grid-template-columns: repeat(4, 1.12fr) 10px repeat(5, 1fr); gap: 8px; height: clamp(104px, 17vh, 150px); }
+.sign { position: relative; padding: 0; border: 0; background: var(--ink); --cut: polygon(9% 0, 100% 0, 91% 100%, 0 100%); clip-path: var(--cut); min-width: 0; }
+.sign .face { position: absolute; inset: 3px; clip-path: var(--cut); background: var(--paper); overflow: hidden; container-type: size; }
+.sign .flood { position: absolute; inset: 0; background: var(--spot); transform-origin: 0 100%; transform: scaleY(var(--v, 0)); }
+.sign .art { position: absolute; left: 6%; top: 7px; width: 44%; bottom: 32px; }
+.sign .how { position: absolute; left: 56%; right: 6%; top: 0; bottom: 30px; display: flex; align-items: center; text-align: left; font: 500 13px/1.25 var(--read); color: var(--mute); }
+.sign .name { position: absolute; left: 4%; bottom: 9px; font: 400 min(16px, 9.400cqw)/1 var(--show); white-space: nowrap; }
+.sign .cost { position: absolute; right: 11%; bottom: 9px; font: 800 13px/1 var(--read); white-space: nowrap; }
+.sign .cost::before { content: ""; display: inline-block; width: 7px; height: 10px; margin-right: 4px; background: #2b9df4; transform: skewX(calc(-1 * var(--lean))); }
+.sign .cost.free::before { background: var(--blood); }
+.sign .rest { position: absolute; inset: 0; background: rgba(21, 19, 28, .55); transform-origin: 0 0; transform: scaleY(var(--w, 0)); }
+.sign.poor .face > :not(.flood, .rest) { opacity: .36; }
+.sign.hint { background: var(--glow); scale: 1.05; z-index: 1; animation: hint .5s ease-in-out infinite alternate; }
+.sign.hint .face { background: #fff3a8; }
+@keyframes hint { to { scale: 1.09; } }
+.sign.no { animation: no .3s linear; }
+@keyframes no { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+.sign.done::after { content: ""; position: absolute; right: 12%; top: 8px; width: 20px; height: 11px; border: solid var(--ink); border-width: 0 0 5px 5px; transform: rotate(-48deg); }
+.beats { align-self: center; position: relative; }
+.beats::before { content: ""; position: absolute; left: 50%; top: -34px; height: 68px; border-left: 3px solid var(--tone); }
+/* the drawings of seal-art.js */
+.art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.art path, .art circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.art .ink { stroke: var(--ink); }
+.art .ink.solid { fill: var(--ink); }
+.art .skin { stroke: var(--paper); }
+.art .skin.solid { fill: var(--paper); }
+.art .line { stroke: var(--ink); stroke-width: 4; }
+.art .spot { fill: var(--spot); }
+
+/* ------------------------------------------------------------------ *
+ *  Menu: covers the arena before and after a match
+ * ------------------------------------------------------------------ */
+.menu { position: absolute; inset: 0; background: var(--ink); overflow: hidden; visibility: hidden; clip-path: polygon(0 0, 0 0, -20% 100%, -20% 100%); transition: clip-path .45s cubic-bezier(.7, 0, .2, 1), visibility 0s .45s; z-index: 2; }
+[data-state="menu"] .menu, [data-state="loading"] .menu { visibility: visible; clip-path: polygon(0 0, 130% 0, 110% 100%, 0 100%); transition: clip-path .45s cubic-bezier(.7, 0, .2, 1); }
+.menu .burst { position: absolute; inset: var(--line); background: var(--blood); }
+.menu .burst::before { content: ""; position: absolute; left: 76%; top: 44%; width: 260cqmax; height: 260cqmax; translate: -50% -50%;
+  background: repeating-conic-gradient(var(--ink) 0 .5deg, transparent .5deg 4.1deg, var(--ink) 4.1deg 5deg, transparent 5deg 7.3deg, var(--ink) 7.3deg 7.6deg, transparent 7.6deg 11.25deg);
+  mask: radial-gradient(circle closest-side, transparent 14%, #000 14.5%); -webkit-mask: radial-gradient(circle closest-side, transparent 14%, #000 14.5%); }
+.menu.won .burst { background: #ff9d1a; }
+.hero { position: absolute; right: 0; bottom: 0; width: auto; height: 96%; max-width: 52%; object-fit: contain; object-position: 50% 100%; }
+.pitch { position: absolute; inset: var(--line) auto var(--line) var(--line); width: 57%; padding: 0 calc(100cqh * var(--k) + 2cqw) 0 4.5cqw; background: var(--paper); clip-path: polygon(0 0, 100% 0, calc(100% - 100cqh * var(--k)) 100%, 0 100%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: clamp(12px, 3.2cqh, 26px); }
+.pitch h1 { font: 400 min(5.200cqw, 13cqh)/1.06 var(--show); }
+.pitch p { font-size: clamp(15px, 1.500cqw, 19px); max-width: 32em; }
+.pitch .note { font-size: 14px; color: var(--mute); }
+.levels { display: flex; }
+.levels button { background: var(--paper); border: 3px solid var(--ink); margin-right: -3px; padding: 13px 20px; font-size: 16px; transform: skewX(calc(-1 * var(--lean))); }
+.levels button span { display: block; transform: skewX(var(--lean)); }
+.levels button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+.go { display: flex; align-items: center; gap: 22px; }
+.big { background: var(--glow); border: 3px solid var(--ink); font-size: 21px; padding: 17px 38px; box-shadow: 5px 5px 0 var(--ink); transform: skewX(calc(-1 * var(--lean))); transition: translate .12s, box-shadow .12s; }
+.big span { display: block; transform: skewX(var(--lean)); }
+.big:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--ink); }
+.plain { background: none; border: 0; border-bottom: 3px solid var(--ink); padding: 10px 2px 6px; font-size: 16px; }
+.load { display: none; position: relative; width: min(100%, 380px); height: 54px; border: 3px solid var(--ink); transform: skewX(calc(-1 * var(--lean))); overflow: hidden; }
+.load i { position: absolute; inset: 0; background: var(--glow); transform-origin: 0 0; transform: scaleX(var(--p, 0)); transition: transform .25s; }
+.load b { position: absolute; inset: 0; display: grid; place-items: center start; padding: 0 16px; font-size: 15px; transform: skewX(var(--lean)); }
+[data-state="loading"] .load { display: block; }
+[data-state="loading"] .go, [data-state="loading"] .levels { display: none; }
+@media (hover: hover) { .big:hover { translate: -2px -2px; box-shadow: 8px 8px 0 var(--ink); } .levels button:hover:not([aria-checked="true"]), .tools button:hover { background: var(--glow); color: var(--ink); } .plain:hover { border-color: var(--blood); } }
+
+/* ------------------------------------------------------------------ *
+ *  Upright screens: the rival above, you below, the signs at the bottom
+ * ------------------------------------------------------------------ */
+@media (max-aspect-ratio: 1/1) {
+  .page { padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom)); gap: 7px; }
+  .hud { grid-template-columns: 1fr 58px 1fr; gap: 8px; padding: 0 10px; }
+  .side { grid-template: "who pips" 18px "health health" 17px "chakra chakra" 9px / auto 1fr; gap: 3px 8px; }
+  .who { font-size: 14px; }
+  .pips i { width: 12px; height: 12px; border-width: 2.5px; }
+  .marks { position: absolute; top: calc(100% + 14px); z-index: 2; justify-self: start; }
+  .you .marks { display: none; }
+  .clock { height: 48px; } .clock b { font-size: 25px; }
+  .rival { --d: calc(100cqw * var(--k)); left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 41%; --cut: polygon(0 0, 100% 0, 100% calc(100% - var(--d)), 0 100%); }
+  .me { --d: calc(100cqw * var(--k)); width: auto; right: 0; top: auto; height: calc(59% + 100cqw * var(--k) - var(--gap)); --cut: polygon(0 var(--d), 100% 0, 100% 100%, 0 100%); }
+  .tell { right: auto; left: 8px; bottom: auto; top: calc(41% - 100cqw * var(--k) - 44px); max-width: 62%; }
+  .tell .art { width: 72px; height: 72px; } .tell b { font-size: 15px; } .tell i { font-size: 13px; } .tell .words { padding: 6px 10px; }
+  .coach { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 7px 12px; font-size: 15px; }
+  .card b { font-size: min(10cqh, 32px); }
+  .shout b { font-size: min(17cqw, 14cqh); -webkit-text-stroke: 2.2cqw var(--ink); }
+  .signs { grid-template-columns: repeat(20, 1fr); grid-template-rows: 74px 62px; gap: 5px 0; height: auto; padding: 0 6px; }
+  .beats { display: none; }
+  .sign { grid-column: span 4; } .sign:nth-child(-n+4) { grid-column: span 5; }
+  .sign .how { display: none; }
+  .sign .art { left: 5%; top: 4px; width: 52%; bottom: 18px; } .sign .name { left: 0; right: 6%; bottom: 5px; text-align: center; font-size: min(12px, 13.500cqw); } .sign .cost { right: 9%; left: auto; bottom: auto; top: 14px; font-size: 13px; } .sign .cost::before { width: 6px; height: 9px; margin-right: 3px; } .sign .cost.free::before { display: none; }
+  .rival .card { display: none; } .me .card { left: auto; right: 3cqw; }
+  .foe .pips { justify-self: start; }
+  .pitch { inset: auto var(--line) var(--line); width: auto; height: 64%; clip-path: polygon(0 calc(100cqw * var(--k)), 100% 0, 100% 100%, 0 100%); padding: calc(100cqw * var(--k) + 12px) 22px 10px; gap: clamp(10px, 2.4cqh, 20px); }
+  .pitch h1 { font-size: min(10.500cqw, 7cqh); } .pitch p { font-size: clamp(14px, 4cqw, 18px); }
+  .levels button { padding: 12px 17px; } .big { padding: 16px 32px; }
+  .hero { right: 0; left: 0; top: 4%; bottom: auto; margin: auto; height: 46%; max-width: 100%; }
+  .menu .burst::before { left: 50%; top: 24%; }
+}
+/* Wide but low: a phone on its side */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .page { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); gap: 5px; }
+  .hud { grid-template-columns: 1fr 58px 1fr; } .side { grid-template: "who health marks" 15px "pips chakra marks" 10px / 62px 1fr auto; } .who { font-size: 13px; } .pips i { width: 9px; height: 9px; border-width: 2px; } .clock { height: 30px; } .clock b { font-size: 20px; } .health { border-width: 2px; } .chakra { width: 60%; }
+  .signs { height: 54px; gap: 4px; } .sign .how, .sign .name { display: none; } .sign .art { top: 3px; bottom: 2px; left: 8%; width: 50%; } .sign .cost { bottom: 17px; }
+  .tell .art { width: 58px; height: 58px; } .tell b { font-size: 14px; } .tell i { font-size: 12px; } .tell .words { padding: 4px 8px; } .coach { font-size: 13px; padding: 5px 10px; }
+  .pitch p { font-size: 13px; line-height: 1.3; } .pitch { gap: 9px; } .levels button { padding: 9px 13px; font-size: 14px; } .big { padding: 10px 24px; font-size: 17px; } .pitch .note { display: none; }
+}
+@media (min-width: 1px) and (max-width: 1180px) and (min-aspect-ratio: 1/1) { .sign .how { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } .shout.in { animation: calm var(--secs, 1.4s) both !important; animation-duration: var(--secs, 1.4s) !important; } .card.in { animation: calm 1.35s both !important; animation-duration: 1.35s !important; clip-path: none; } }
+@keyframes calm { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
