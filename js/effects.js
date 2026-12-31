@@ -457,7 +457,7 @@
       let to = null;
       if (hand) to = [hand.palm.x * show.H, hand.palm.y * show.H, hand.size];
       else if (this.forced > 0 && this.spot) to = [this.spot.x * show.W, this.spot.y * show.H, this.spot.s];
-      else if (this.forced > 0 && !was) { const cx = w.matte.box ? w.matte.box.cx : 0.5; to = [clamp(cx + (cx > 0.5 ? -0.27 : 0.27), 0.14, 0.86) * show.W, show.H * 0.56 * show.floor, 0.16 * show.U / show.H]; }
+      else if (this.forced > 0 && !was) { const cx = w.matte.box ? w.matte.box.cx : 0.5; to = [clamp(cx + (this.side === 'L' ? -0.27 : 0.27), 0.14, 0.86) * show.W, show.H * 0.56 * show.floor, 0.16 * show.U / show.H]; }
       if (to) { const k = was ? 1 - Math.exp(-dt / 0.055) : 1; this.x += (to[0] - this.x) * k; this.y += (to[1] - this.y) * k; this.s += (to[2] - this.s) * (was ? k * 0.4 : 1); }
       this.power = clamp(this.power + (want ? dt / 0.32 : -dt / 0.22));
       if (this.on && !was) { show.sound.loop(kind, { level: 0.75, fade: 0.2 }); show.say(cry, clamp(this.x / show.W + 0.05 * way, 0.2, 0.8), clamp(this.y / show.H - 0.3, 0.12, 0.8), 0.09, ink, { tilt: 0.12 * way, life: 1.1 }); }
@@ -511,7 +511,7 @@
       this.palms = { R: new Palm(this, 'R'), L: new Palm(this, 'L') };
       this.painter('fire', FIRE_FRAG); this.painter('orb', ORB_FRAG); for (const act of Object.values(NJ.jutsu)) if (act.warm) act.warm(this);
       this.crew = 4; this.stamps = {}; // how many clones cast with you; fewer on a device that falls behind
-      this.acts = {}; this.floor = 1; // how far down the picture can be seen; a phone has its buttons below that
+      this.acts = {}; this.low = 0.55; this.floor = 1; // how far down the picture can be seen; a phone has its buttons below that
       this.scene = null; this.time = 0; this.view = 0; this.smoke = []; this.words = [];
       this.clones = this.fire = this.guest = null; this.jolt = this.along = 0; this.white = null; this.rays = null;
       this.resize(1280, 720);
@@ -527,7 +527,7 @@
     painter(name, frag) { return painter(name, frag); }
     // Lettering around (fx, fy), moved as far as needed to stay in the visible picture.
     say(text, fx, fy, size, color, options = {}) {
-      const { W, H, U } = this, s = size * U, long = [...text].length * s * 0.53, [a, b] = options.column ? [s * 0.65, long] : [long, s * 0.65], keep = (v, m, end) => (m * 2 > end ? end / 2 : clamp(v, m, end - m));
+      const { W, H, U } = this, s = size * U, long = [...text].length * s * 0.58 + 0.03 * U, [a, b] = options.column ? [s * 0.65, long] : [long, s * 0.65], keep = (v, m, end) => (m * 2 > end ? end / 2 : clamp(v, m, end - m));
       this.words.push(new Lettering(text, keep(fx * W, a + 0.015 * U, W), keep(fy * H, b + 0.015 * U, H * this.floor), s, color, options));
     }
     // Where big lettering covers neither the fighter nor the title card.
@@ -608,7 +608,7 @@
       R.update(dt, busy ? null : w.palms.R, this, w); L.update(dt, busy ? null : w.palms.L, this, w);
       R.dim(x, this, both * dark); L.dim(x, this, both * dark); R.draw(x, this); L.draw(x, this);
       if (this.clones) { const now = this.memory.back(0); if (now && !now.orbs.length) now.orbs = [R, L].filter(p => p.on).map(p => ({ kind: p.kind, x: p.x / W, y: p.y / H, s: p.s, p: smooth(p.power) })); }
-      if (w.charge > 0.02 && w.at) this.drawCharge(x, w);
+      for (const r of w.rings) if (r.charge > 0.02) this.drawCharge(x, r);
 
       if (this.rays) { const r = this.rays; r.t += dt; if (r.t > r.life) this.rays = null; else focusLines(x, W, H, r.x * W, r.y * H, U * (0.36 + 0.5 * r.t / r.life), 0.85 * clamp((r.life - r.t) / 0.18), r.color, Math.floor(this.time * 14) * 17); }
       this.words = this.words.filter(l => l.draw(x, dt));
@@ -641,9 +641,9 @@
       }
     }
 
-    // An inked ring that fills around the hands while a seal charges.
+    // An inked ring that fills around a hand, or around both, while a sign charges.
     drawCharge(x, w) {
-      const { H, U } = this, cx = w.at.x * H, cy = w.at.y * H, r = Math.max(U * 0.1, w.at.size * H * 1.25), c = clamp(w.charge), a0 = -Math.PI / 2;
+      const { H, U } = this, cx = w.x * H, cy = w.y * H, r = Math.max(U * 0.1, w.size * H * 1.25), c = clamp(w.charge), a0 = -Math.PI / 2;
       x.save(); x.lineCap = 'butt';
       light(x, cx, cy, r * (1.4 + 0.5 * c), w.rgb, 0.4 * c);
       x.globalAlpha = clamp(c * 6); x.strokeStyle = INK; x.lineWidth = U * 0.03; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke();

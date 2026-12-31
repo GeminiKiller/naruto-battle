@@ -89,6 +89,14 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 .tell i { font-style: normal; font-size: 15px; line-height: 1.25; }
 .tell i:empty { display: none; }
 
+/* What just happened: what beat what, and what saved whom. */
+.tale { position: absolute; left: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; z-index: 1; }
+.tale p { display: flex; align-items: center; gap: 9px; background: var(--paper); border: 3px solid var(--ink); border-left: 9px solid var(--ink); padding: 3px 13px 3px 8px; font-size: 16px; line-height: 1.2; transform: skewX(calc(-1 * var(--lean))); animation: tale .16s ease-out; transition: opacity .3s; }
+.tale p > * { transform: skewX(var(--lean)); }
+.tale .good { border-left-color: #23a455; } .tale .bad { border-left-color: var(--blood); } .tale .old { opacity: 0; }
+.tale .art { width: 34px; height: 34px; flex: none; }
+@keyframes tale { from { opacity: 0; translate: -18px 0; } }
+
 .coach { position: absolute; left: 14px; bottom: 14px; max-width: calc(58% - 100cqh * var(--k) - 30px); background: var(--paper); border: 3px solid var(--ink); padding: 9px 15px; transform: skewX(calc(-1 * var(--lean))); transition: opacity .15s; pointer-events: none; }
 .coach span { display: block; transform: skewX(var(--lean)); }
 .coach.off { opacity: 0; }
@@ -109,10 +117,15 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 [data-state="menu"] #leave { display: none; }
 
 /* ------------------------------------------------------------------ *
- *  The nine signs
+ *  The ten signs
  * ------------------------------------------------------------------ */
-.signs { display: grid; grid-template-columns: repeat(4, 1.12fr) 10px repeat(5, 1fr); gap: 8px; height: clamp(104px, 17vh, 150px); }
-.sign { position: relative; padding: 0; border: 0; background: var(--ink); --cut: polygon(9% 0, 100% 0, 91% 100%, 0 100%); clip-path: var(--cut); min-width: 0; }
+.signs { display: grid; grid-template-columns: repeat(4, 1.12fr) 10px repeat(6, 1fr); gap: 8px; height: clamp(104px, 17vh, 150px); }
+.sign { position: relative; padding: 0; border: 0; background: none; --cut: polygon(9% 0, 100% 0, 91% 100%, 0 100%); min-width: 0; }
+.sign::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: var(--cut); }
+/* Each attack beats the next one, and the last one the first. */
+.arrow { position: absolute; right: -15px; top: 50%; width: 26px; height: 26px; translate: 0 -50%; z-index: 3; background: var(--ink); clip-path: polygon(0 0, 62% 0, 100% 50%, 62% 100%, 0 100%, 34% 50%); }
+.arrow::before { content: ""; position: absolute; inset: 3px 5px 3px 4px; background: var(--glow); clip-path: polygon(0 0, 58% 0, 100% 50%, 58% 100%, 0 100%, 34% 50%); }
+.sign:nth-child(4) .arrow { display: none; }
 .sign .face { position: absolute; inset: 3px; clip-path: var(--cut); background: var(--paper); overflow: hidden; container-type: size; }
 .sign .flood { position: absolute; inset: 0; background: var(--spot); transform-origin: 0 100%; transform: scaleY(var(--v, 0)); }
 .sign .art { position: absolute; left: 6%; top: 7px; width: 44%; bottom: 32px; }
@@ -123,7 +136,8 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 .sign .cost.free { color: var(--blood); right: 10%; } .sign .cost.free::before { display: none; }
 .sign .rest { position: absolute; inset: 0; background: rgba(21, 19, 28, .55); transform-origin: 0 0; transform: scaleY(var(--w, 0)); }
 .sign.poor .face > :not(.flood, .rest) { opacity: .36; }
-.sign.hint { background: var(--glow); scale: 1.05; z-index: 1; animation: hint .5s ease-in-out infinite alternate; }
+.sign.hint::before { background: var(--glow); }
+.sign.hint { scale: 1.05; z-index: 1; animation: hint .5s ease-in-out infinite alternate; }
 .sign.hint .face { background: #fff3a8; }
 @keyframes hint { to { scale: 1.09; } }
 .sign.no { animation: no .3s linear; }
@@ -201,9 +215,10 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
   .coach { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 7px 12px; font-size: 15px; }
   .card b { font-size: min(10cqh, 32px); }
   .shout b { font-size: min(17cqw, 14cqh); -webkit-text-stroke: 2.2cqw var(--ink); }
-  .signs { grid-template-columns: repeat(20, 1fr); grid-template-rows: 74px 62px; gap: 5px 0; height: auto; padding: 0 6px; }
+  .signs { grid-template-columns: repeat(12, 1fr); grid-template-rows: 74px 62px; gap: 5px 0; height: auto; padding: 0 6px; }
   .beats { display: none; }
-  .sign { grid-column: span 4; } .sign:nth-child(-n+4) { grid-column: span 5; }
+  .sign { grid-column: span 2; } .sign:nth-child(-n+4) { grid-column: span 3; } .arrow { right: -12px; width: 22px; height: 22px; top: 40%; }
+  .tale { left: 8px; top: 8px; right: 118px; gap: 4px; } .tale p { font-size: 13px; padding: 2px 9px 2px 6px; gap: 6px; border-left-width: 7px; } .tale .art { width: 26px; height: 26px; }
   .sign .how { display: none; }
   .sign .art { left: 5%; top: 4px; width: 52%; bottom: 18px; } .sign .name { left: 0; right: 6%; bottom: 5px; text-align: center; font-size: min(12px, 13.500cqw); } .sign .cost { right: 9%; left: auto; bottom: auto; top: 14px; font-size: 13px; } .sign .cost::before { width: 6px; height: 9px; margin-right: 3px; } .sign .cost.free::before, .sign:nth-child(n+6) .cost::before { display: none; }
   .rival .card { display: none; } .me .card { left: auto; right: 3cqw; }
@@ -223,14 +238,42 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
   .pitch { height: 78%; gap: 7px; padding-top: calc(100cqw * var(--k) + 12px); } .pitch h1 { font-size: min(8.400cqw, 6.500cqh); } .pitch p { font-size: 13px; } .pitch .note { font-size: 12.500px; } .hero { height: 32%; top: 1%; }
   .levels button { padding: 8px 14px; } .big { padding: 10px 16px; font-size: 16px; } .go { gap: 8px 14px; } .invite canvas { width: 104px; } .small { padding: 8px 11px; font-size: 13px; }
 }
+/* The names in the lower row need a narrower letter. */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) { .sign:nth-child(n+6) .name { font: 800 min(10.5px, 17cqw)/1 var(--read); } .sign:nth-child(n+6) .cost.free { right: 7%; font-size: 11px; } .sign:nth-child(8) .art, .sign:nth-child(11) .art { width: 44%; } .tale p:nth-last-child(n+3) { display: none; } }
 /* Wide but low: a phone on its side */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .page { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); gap: 5px; }
   .hud { grid-template-columns: 1fr 58px 1fr; } .side { grid-template: "who health" 15px "pips chakra" 10px / 62px 1fr; } .marks { position: absolute; top: calc(100% + 14px); right: 14px; z-index: 2; } .foe .marks { right: auto; left: 14px; } .who { font-size: 13px; } .pips i { width: 9px; height: 9px; border-width: 2px; } .clock { height: 30px; } .clock b { font-size: 20px; } .health { border-width: 2px; } .chakra { width: 60%; }
   .signs { height: 54px; gap: 4px; } .sign .how, .sign .name { display: none; } .sign .art { top: 3px; bottom: 2px; left: 8%; width: 50%; } .sign .cost { right: 12%; bottom: 17px; } .sign .cost.free, .sign .cost::before { display: none; }
+  .tale { top: 6px; left: 8px; gap: 3px; } .tale p { font-size: 12px; padding: 1px 9px 1px 6px; } .tale .art { width: 22px; height: 22px; } .arrow { width: 18px; height: 18px; right: -10px; }
   .tell .art { width: 58px; height: 58px; } .tell b { font-size: 14px; } .tell i { font-size: 12px; } .tell .words { padding: 4px 8px; } .coach { font-size: 13px; padding: 5px 10px; }
   .pitch p { font-size: 13px; line-height: 1.3; } .pitch { gap: 9px; } .levels button { padding: 9px 13px; font-size: 14px; } .big { padding: 10px 20px; font-size: 16px; } .pitch .note { display: none; } .menu.direct .pitch { gap: 6px; } .menu.direct .note { display: block; font-size: 12px; } .invite canvas { width: 100px; } .small { padding: 8px 14px; font-size: 14px; }
 }
 @media (min-width: 1px) and (max-width: 1180px) and (min-aspect-ratio: 1/1) { .sign .how { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } .shout.in { animation: calm var(--secs, 1.4s) both !important; animation-duration: var(--secs, 1.4s) !important; } .card.in { animation: calm 1.35s both !important; animation-duration: 1.35s !important; clip-path: none; } }
 @keyframes calm { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ------------------------------------------------------------------ *
+ *  How to fight
+ * ------------------------------------------------------------------ */
+.guide { width: min(900px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: clamp(18px, 3vw, 34px); border: var(--line) solid var(--ink); background: var(--paper); color: var(--ink); overscroll-behavior: contain; }
+.guide::backdrop { background: rgba(21, 19, 28, .78); }
+.guide h2 { font: 400 clamp(26px, 4vw, 40px)/1.1 var(--show); margin: 0 52px 18px 0; } .guide h3 { font: 400 19px/1.2 var(--show); margin: 22px 0 6px; } .guide h3:first-of-type { margin-top: 0; }
+.guide p { max-width: 62ch; }
+#close { position: sticky; float: right; top: 0; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--glow); border: 3px solid var(--ink); }
+#close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.ring { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; margin-top: 14px; }
+.ring div { flex: 1 1 0; min-width: 0; text-align: center; } .ring .art { display: block; height: clamp(54px, 11vw, 92px); margin-bottom: 6px; } .ring b, .ring small { display: block; overflow-wrap: anywhere; } .ring b { font-size: clamp(12px, 2.4vw, 16px); }
+.guide small { font-size: 13px; color: var(--mute); }
+.ring i { flex: none; margin-top: clamp(14px, 3.4vw, 32px); font: 800 clamp(10px, 1.7vw, 13px)/1 var(--read); background: var(--glow); padding: 7px 14px 7px 8px; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
+.saves { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px 26px; margin-top: 10px; }
+.saves > div { display: grid; grid-template-columns: 66px 1fr; gap: 14px; align-items: center; } .saves .art { height: 66px; } .saves .art svg { width: 100%; height: 100%; } .saves b { margin-right: 8px; } .saves p { font-size: 15px; line-height: 1.35; margin-top: 2px; }
+/* On a phone the four attacks stand in a real circle. */
+@media (max-width: 560px) {
+  .ring { display: grid; grid-template: "a ab b" auto "da . bc" auto "d cd c" auto / 1fr 62px 1fr; gap: 8px 4px; align-items: center; justify-items: center; } .ring div:last-child { display: none; }
+  .ring :nth-child(1) { grid-area: a; } .ring :nth-child(2) { grid-area: ab; } .ring :nth-child(3) { grid-area: b; } .ring :nth-child(4) { grid-area: bc; } .ring :nth-child(5) { grid-area: c; } .ring :nth-child(6) { grid-area: cd; } .ring :nth-child(7) { grid-area: d; } .ring :nth-child(8) { grid-area: da; }
+  .ring i { margin: 0; font-size: 12px; } .ring .art { height: 66px; } .ring b { font-size: 15px; } .ring small { font-size: 12px; }
+  .ring :nth-child(6) { padding: 7px 8px 7px 14px; clip-path: polygon(100% 0, 9px 0, 0 50%, 9px 100%, 100% 100%); }
+  .ring :nth-child(4) { padding: 6px 9px 14px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 50% 100%, 0 calc(100% - 9px)); }
+  .ring :nth-child(8) { padding: 14px 9px 6px; clip-path: polygon(0 100%, 100% 100%, 100% 9px, 50% 0, 0 9px); }
+}

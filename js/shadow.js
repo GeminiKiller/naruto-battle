@@ -17,10 +17,10 @@
   class Shadow {
     constructor() {
       this.body = makeCanvas(400, 400); this.shape = makeCanvas(96, 96); this.flat = makeCanvas(400, 400);
-      this.world = { frame: this.flat.c, person: null, matte: { ready: true, area: 0.3, box: { cx: 0.5, left: 0.25, right: 0.75, top: 0.2 }, mouth: { x: 0.5, y: 0.45, head: 0.3 }, canvas: this.shape.c }, room: { drawEmpty() {} }, palms: { L: null, R: null }, eyes: null, lips: null, held: null, charge: 0, at: null, rgb: '255,255,255', fresh: true };
+      this.world = { frame: this.flat.c, person: null, matte: { ready: true, area: 0.3, box: { cx: 0.5, left: 0.25, right: 0.75, top: 0.2 }, mouth: { x: 0.5, y: 0.45, head: 0.3 }, canvas: this.shape.c }, room: { drawEmpty() {} }, palms: { L: null, R: null }, eyes: null, lips: null, rings: [], places: {}, fresh: true };
       this.ink = [drawNinja()]; this.reset(); this.frames = []; this.t = 0;
     }
-    reset() { this.push = this.hurt = this.sink = 0; this.away = false; this.shown = 1; }
+    reset() { this.spots = {}; this.push = this.hurt = this.sink = 0; this.away = false; this.shown = 1; }
 
     /* copying you */
     forget() { this.frames = []; this.took = 0; }
@@ -74,8 +74,12 @@
       const m = world.matte, b = src.box, mo = src.mouth;
       m.box = { cx: X(b.cx) / W, left: X(b.left) / W, right: X(b.right) / W, top: clamp(Y(b.top) / H, 0.02, 0.9) }; m.mouth = { x: X(mo.x) / W, y: Y(mo.y) / H, head: mo.head * src.h * s / H };
       world.eyes = src.eyes && !this.away ? src.eyes.map(e => ({ x: (X(0) + e.x * src.h * s) / H, y: (Y(0) + e.y * src.h * s) / H, r: e.r * src.h * s / H, lid: e.lid.map(p => ({ x: (X(0) + p.x * src.h * s) / H, y: (Y(0) + p.y * src.h * s) / H })) })) : null;
-      world.person = this.away ? null : body.c; const hand = src.at; world.at = hand ? { x: (X(0) + hand.x * src.h * s) / H, y: (Y(0) + hand.y * src.h * s) / H, size: hand.size * src.h * s / H } : { x: 0.5 * W / H, y: 0.66, size: 0.15 * U / H };
-      this.spot = hand ? { x: clamp(world.at.x * H / W, 0.1, 0.9), y: clamp(world.at.y, 0.15, 0.85), s: clamp(world.at.size, 0.08, 0.3) } : null;
+      world.person = this.away ? null : body.c;
+      // Where its hands are, if somebody knows. spots: the same, in shares of the panel.
+      this.spots = {}; for (const k of ['L', 'R']) {
+        const p = src.hands && src.hands[k], q = (world.places[k] = p ? { x: (X(0) + p.x * src.h * s) / H, y: (Y(0) + p.y * src.h * s) / H, size: p.size * src.h * s / H } : null);
+        this.spots[k] = q && { x: clamp(q.x * H / W, 0.1, 0.9), y: clamp(q.y, 0.15, 0.85), s: clamp(q.size, 0.08, 0.3) };
+      }
     }
   }
 

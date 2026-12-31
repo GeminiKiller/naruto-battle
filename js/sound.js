@@ -178,6 +178,13 @@
       const g = gain(kit); chain(noise(kit, t, 0.05), filter(kit, 'bandpass', 760 * pitch, 1.6), g, kit.dry); hit(g.gain, t, level * 0.7, 0.001, 0.035);
     },
 
+    // Rock grinding upwards.
+    stone(kit, t, { level = 1 } = {}) {
+      const f = filter(kit, 'lowpass', 260, 0.8), g = gain(kit); f.frequency.exponentialRampToValueAtTime(900, t + 0.28); f.frequency.exponentialRampToValueAtTime(120, t + 0.7);
+      chain(noise(kit, t, 0.9, kit.brown), f, g, kit.dry); hit(g.gain, t, 1.5 * level, 0.03, 0.7);
+      S.drum(kit, t + 0.24, { level, pitch: 40 }); for (let i = 0; i < 7; i++) S.knock(kit, t + 0.03 + i * rnd(0.04, 0.08), { level: 0.22 * level, pitch: rnd(0.35, 0.8) });
+    },
+
     // A blow that lands: a low thud with a crack on top.
     hit(kit, t, { level = 1, side = 0 } = {}) {
       S.drum(kit, t, { level: level, pitch: 58 });

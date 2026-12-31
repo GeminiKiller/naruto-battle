@@ -23,7 +23,7 @@
       this.video = document.createElement('video'); this.video.muted = this.video.playsInline = true; this.video.className = 'feed'; this.video.setAttribute('aria-hidden', 'true');
       document.body.append(this.video); // Safari only keeps videos running that are part of the page
       this.frame = makeCanvas(1280, 720); this.small = makeCanvas(256, 144, { willReadFrequently: true });
-      this.world = { frame: this.frame.c, matte: this.matte, room: this.room, person: null, palms: { L: null, R: null }, eyes: null, lips: null, held: null, charge: 0, at: null, rgb: '255,255,255', fresh: false };
+      this.world = { frame: this.frame.c, matte: this.matte, room: this.room, person: null, palms: { L: null, R: null }, eyes: null, lips: null, rings: [], fresh: false };
       this.shape = 1; this.most = 960; this.crop = { x: 0, y: 0, w: 1280, h: 720 }; this.hands = []; this.forget();
     }
     forget() { this.seenTime = -1; this.handsAt = this.handsRan = this.peopleAt = this.learnedAt = this.closeAt = this.closeUntil = this.misses = this.letGoAt = this.round = 0; this.missing = ''; this.trusted = []; this.doubted = []; }

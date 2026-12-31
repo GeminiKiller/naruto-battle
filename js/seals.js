@@ -60,6 +60,7 @@
     else if (only([i], [m, r, k], 0.16)) pose = 'one';
     else if (only([k], [i, m, r], 0.3) && lean < 35) pose = 'horns'; // the tracker often drops the index finger
     else if (Math.max(i, m, r, k) < 1.12 && thumbUp(p, size)) pose = 'thumb';
+    else if (Math.max(i, m, r, k) < 1.12 && thumbDown(p, size)) pose = 'down';
     else if (Math.max(i, m, r, k) < 0.98) pose = 'fist';
 
     const knuckle = pose === 'two' ? mid(p[5], p[9]) : p[5];
@@ -78,6 +79,9 @@
   // The thumb stands straight up and is the highest part of the hand by far.
   const thumbUp = (p, size) => angleBetween(unit(p[4].x - p[2].x, p[4].y - p[2].y), { x: 0, y: -1 }) < 40 &&
     Math.min(...p.slice(5).map(q => q.y)) - p[4].y > 0.22 * size;
+  // And the other way round.
+  const thumbDown = (p, size) => angleBetween(unit(p[4].x - p[2].x, p[4].y - p[2].y), { x: 0, y: 1 }) < 55 &&
+    p[4].y - Math.max(...p.slice(5).map(q => q.y)) > 0.22 * size;
 
   /* ------------------------------------------------------------------ *
    *  Hands over time
@@ -199,6 +203,7 @@
     if (h.pose === 'three') return pointsUp(h) ? 'dragon' : null;
     if (h.pose === 'ring') return h.lean < 70 ? 'sharingan' : null;
     if (h.pose === 'thumb') return 'swap';
+    if (h.pose === 'down') return 'wall';
     if (h.pose === 'fist') return h.facing > 0.4 && h.lean < 45 ? 'cloak' : null;
     return null;
   }
@@ -206,10 +211,11 @@
   // edge-on is a clap, and one that hangs down is only resting.
   const power = h => (h.lean > 115 ? null : h.pose === 'open' && h.facing > 0.36 ? 'rasengan' : h.pose === 'horns' ? 'chidori' : null);
 
-  // Returns { seal, palms: { L, R } }. seal is the name of a jutsu or null; a palm is a
-  // hand with its `power`, or null.
+  // Returns { seal, signs: { L, R }, palms: { L, R } }. seal is a jutsu that both hands make
+  // together, signs are what each hand makes by itself, and a palm is a hand with its
+  // `power`. All of them may be null.
   function readSeal(hands, merged) {
-    const out = { seal: null, palms: { L: null, R: null } };
+    const out = { seal: null, signs: { L: null, R: null }, palms: { L: null, R: null } };
     const [a, b] = hands;
     const hold = h => { h.power = power(h); if (h.power) out.palms[h.side] = h; };
 
@@ -222,8 +228,8 @@
       else if (a.pose === 'two' && b.pose === 'two') out.seal = null; // on the way to one of those
       else if (apart > 2.4) {
         // A fist is also what a resting hand looks like, so any other sign beats it.
-        const signs = hands.map(sign), clear = signs.filter(n => n && n !== 'cloak');
-        out.seal = clear[0] || (hands.some(power) ? null : signs[0] || signs[1]);
+        const signs = hands.map(sign), busy = signs.some(n => n && n !== 'cloak') || hands.some(power);
+        hands.forEach((h, i) => { if (signs[i] !== 'cloak' || !busy) out.signs[h.side] = signs[i]; });
       }
       if (apart > 1.7) hands.forEach(hold);
     } else if (hands.length === 1) {
@@ -234,7 +240,7 @@
         else if (raised(a) && merged === 'crossed') out.seal = 'clone';
         else if (raised(a)) out.seal = pointsSideways(a) && a.pose === 'two' ? 'clone' : pointsUp(a) ? 'fire' : null;
       } else {
-        out.seal = a.pose === 'two' && a.laced && pointsUp(a) ? 'fire' : sign(a);
+        if (a.pose === 'two' && a.laced && pointsUp(a)) out.seal = 'fire'; else out.signs[a.side] = sign(a);
         hold(a);
       }
     }

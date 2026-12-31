@@ -10,7 +10,7 @@ Open the page in Chrome, Edge or Safari, press **Fight**, and allow the camera. 
 
 To run it on your own computer, download this folder and double-click `index.html`. It needs the internet once per visit, to load the hand tracker.
 
-New to the signs? Press **Practise the signs** and hit a log until you know all nine.
+New to the signs? Press **Practise the signs** and hit a log until you know them all. **How to fight** explains what beats what and what saves you.
 
 ## Fight a friend
 
@@ -20,13 +20,15 @@ New to the signs? Press **Practise the signs** and hit a log until you know all 
 
 There is no account and nothing to install. You see each other live, cut out of your rooms and put into the scene. If one of you switches to another tab, the fight waits. If one of you leaves, the same link brings you back together.
 
+**You do not see your friend?** Reload the page on both sides, so that both have the newest version. When the video does not get through, the game sends single pictures instead, a few seconds later.
+
 **It does not connect?** The two browsers talk directly, and some networks do not allow that, mostly in offices and on some mobile networks. Try the same Wi-Fi, or another network.
 
-**It is slow?** Add `&speed` to the end of the address (`#speed` if there is no `#` yet) and reload: a line at the top shows how fast your device and the connection are.
+**It is slow?** Add `&speed` to the end of the address (`#speed` if there is no `#` yet) and reload: a line at the top shows how fast your device and the connection are, and whether your friend's video arrives.
 
 ## The four attacks
 
-Each one beats the next, and the last one beats the first. When two attacks meet, the stronger one goes straight through.
+Each one beats the next, and the last one beats the first. When two attacks meet, the stronger one goes straight through. Any other two cancel out. The arrows between the cards show the order, and a short line in the corner tells you what just happened: what beat what, and how a hit was avoided.
 
 **Water dragon → Fireball → Rasengan → Chidori → Water dragon**
 
@@ -37,19 +39,24 @@ Each one beats the next, and the last one beats the first. When two attacks meet
 | Rasengan | Open palm | same |
 | Chidori | Index and little finger up | same |
 
-## The five tricks
+## Two at once
+
+Each hand can make a sign of its own, and both jutsu start together: two attacks, or an attack from behind your wall. One attack cannot answer two, so stop them with a wall or a dodge. For a fireball with one hand, raise your index finger.
+
+## The six tricks
 
 | Trick | Sign | What it does |
 | --- | --- | --- |
-| Substitution | Thumbs up | Dodges whatever hits you in the next second |
-| Shadow clone | Cross two fingers of each hand (phone: two fingers, sideways) | Your clones take the next two hits |
+| Substitution | Thumbs up | Dodges whatever hits you in the next second, from behind too |
+| Earth wall | Thumbs down | Stops everything from the front for three seconds |
+| Shadow clone | Cross two fingers of each hand (phone: two fingers, sideways) | Your clones take the next two hits from the front. A dragon takes both at once |
 | Teleport | Two fingers up | You are behind your rival, and only a dodge can stop your next attack |
 | Sharingan | Thumb and index make a ring | You see the rival's next sign, and its attacks are slower |
 | Nine tails | Raise a fist | You hit harder and get hurt less. Only when your health is low, once a round |
 
 Attacks and most tricks cost chakra, the blue bar. It comes back by itself. A round lasts 60 seconds, and two rounds win the match.
 
-No hands free? Tap a card, or press 1 to 9. It takes just as long as the sign.
+No hands free? Tap a card, or press 1 to 9, and 0 for the last one. It takes just as long as the sign. A second card goes to the other hand.
 
 ## Your camera
 

@@ -400,9 +400,56 @@
     }
   }
 
+  /* ------------------------------------------------------------------ *
+   *  Earth wall: slabs of rock shoot up in front of you
+   * ------------------------------------------------------------------ */
+  const WALL = { w: 1200, h: 560 };
+  function drawWall() {
+    const { c, x } = makeCanvas(WALL.w, WALL.h); x.lineJoin = x.lineCap = 'round';
+    const slab = (l, r, top, n, [light, mid, dark]) => {
+      const w = r - l, a = top + 46 * hash(n), b = top - 34 * hash(n + 1), d = top + 60 * hash(n + 2), peak = l + w * (0.34 + 0.3 * hash(n + 3));
+      const shape = () => { path(x, [[l - 6, WALL.h + 20], [l + 8 * hash(n + 4), a], [peak, b], [r - 10 * hash(n + 5), d], [r + 6, WALL.h + 20]]); x.closePath(); };
+      shape(); x.strokeStyle = INK; x.lineWidth = 20; x.stroke(); const g = x.createLinearGradient(0, top, 0, WALL.h); g.addColorStop(0, mid); g.addColorStop(1, dark); x.fillStyle = g; x.fill();
+      x.save(); shape(); x.clip();
+      x.fillStyle = light; path(x, [[l, a], [peak, b], [peak - w * 0.12, b + 60], [l + w * 0.2, WALL.h], [l - 9, WALL.h]]); x.fill();                 // the lit side
+      x.fillStyle = 'rgba(30,14,10,.34)'; path(x, [[r, d - 20], [r - w * 0.24, d + 40], [r - w * 0.16, WALL.h], [r + 9, WALL.h]]); x.fill();      // the dark side
+      x.strokeStyle = INK; for (let i = 0; i < 4; i++) { let px = l + w * (0.2 + 0.6 * hash(n + 7 * i)), py = top + 70 + 330 * hash(n + 3 * i); x.lineWidth = 7 - i; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 3; j++) x.lineTo(px += (hash(n + i * 5 + j) - 0.5) * 70, py += 22 + 22 * hash(n + i + j)); x.stroke(); }
+      x.restore();
+    };
+    for (let i = 0; i < 7; i++) slab(i * 176 - 60, i * 176 + 130, 40 + 40 * hash(i + 60), i * 11 + 3, ['#8d6b4c', '#6d4f38', '#38261d']);
+    for (const i of [0, 5, 1, 4, 2, 3]) slab(i * 208 - 26, i * 208 + 190, i === 2 || i === 3 ? 96 : 120 + 40 * hash(i + 20), i * 13 + 40, ['#d2a878', '#a97f56', '#5b3f2c']);
+    // The sign for earth, cut into the middle.
+    x.font = '400 150px "Dela Gothic One", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e6c39a'; x.fillText('土', 604, 336); x.fillStyle = '#2b1a14'; x.fillText('土', 600, 330);
+    return c;
+  }
+  let wallPicture = null;
+
+  class Wall {
+    constructor(show) {
+      this.t = this.out = this.hurt = this.hits = 0; this.going = false; wallPicture = wallPicture || drawWall();
+      this.dust(show, 0.3); show.sound.play('stone'); show.shake(0.6); show.say('ズズズッ', show.clearSpot(), 0.3, 0.12, '#d9a066', { life: 0.9 });
+    }
+    get plain() { return true; }
+    get left() { return this.going ? 0 : 1; }
+    dust(show, r) { for (let i = 0; i < 6; i++) show.poof(show.W * (0.08 + 0.17 * i), show.H * show.floor * 0.98, show.U * r, 0.8); }
+    fall(show) { if (this.going) return; this.going = true; this.dust(show, 0.24); show.sound.play('stone', { level: 0.5 }); }
+    struck() { this.hurt = 1; this.hits++; }
+    update(dt) { this.t += dt; this.hurt = Math.max(0, this.hurt - dt / 0.4); if (this.going) this.out += dt; return this.out < 0.35 && this.t < 9; }
+    front(x, show) {
+      const { W, H, U, low } = show, rise = clamp(this.t / 0.24), over = 1 + 0.12 * Math.sin(Math.PI * clamp((this.t - 0.16) / 0.3)), up = quick(rise) * over * (1 - smooth(this.out / 0.35));
+      const high = (1 - low) * H, k = Math.max(1.06 * W / WALL.w, high * 1.13 / WALL.h), shake = this.hurt * U * 0.02;
+      x.save(); x.translate(W / 2 + shake * Math.sin(this.t * 70), H - high * up + shake * Math.cos(this.t * 83)); x.scale(k, k); x.drawImage(wallPicture, -WALL.w / 2, 0);
+      if (this.hits) { // where it was hit
+        x.strokeStyle = INK; x.lineCap = 'round'; for (let i = 0; i < Math.min(12, 5 * this.hits); i++) { const a = hash(i + 0.5) * TAU; let px = (hash(i % 5 ? 3 : 8) - 0.5) * 60, py = 150; x.lineWidth = 9 - (i % 4) * 1.6; x.beginPath(); x.moveTo(px, py); for (let j = 1; j < 4; j++) x.lineTo(px += Math.cos(a + (hash(i + j) - 0.5) * 1.4) * 52, py += Math.sin(a + (hash(i + j + 9) - 0.5) * 1.4) * 44); x.stroke(); }
+        if (this.hurt > 0.6) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = (this.hurt - 0.6) * 1.4; x.drawImage(wallPicture, -WALL.w / 2, 0); }
+      }
+      x.restore();
+    }
+  }
+
   Cloak.warm = show => show.painter('cloak', CLOAK_FRAG);
 
   NJ.dragon = { head: dragonHead, ribbon, DEEP, BLUE, SKY, FOAM };
   NJ.log = drawLog;
-  NJ.jutsu = { swap: Swap, cloak: Cloak, dragon: Dragon, sharingan: Sharingan };
+  NJ.jutsu = { swap: Swap, cloak: Cloak, dragon: Dragon, sharingan: Sharingan, wall: Wall };
 })(window);

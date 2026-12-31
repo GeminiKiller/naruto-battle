@@ -19,8 +19,8 @@
     reset() { this.flying = new Map(); this.bursts = []; this.sparks = []; this.words = []; this.smoke = []; this.t = 0; this.x.clearRect(0, 0, this.W, this.H); this.clean = true; }
 
     // A shot leaves its caster. from: where, in pixels of this canvas. grow: its size at
-    // the start and at the end.
-    launch(shot, from, grow) { this.flying.set(shot.id, { shot, from, grow, name: shot.name, seed: rnd(0, 99), trail: [], bend: shot.name === 'dragon' ? 0.16 : (hash(shot.id) - 0.5) * 0.16 }); }
+    // the start and at the end. Each hand has its own way across.
+    launch(shot, from, grow) { this.flying.set(shot.id, { shot, from, grow, name: shot.name, seed: rnd(0, 99), trail: [], bend: shot.name === 'dragon' ? 0.16 : (shot.hand === 'L' ? -1 : 1) * (0.03 + 0.07 * hash(shot.id)) }); }
     has(id) { return this.flying.has(id); }
 
     // Where a shot is right now, on a slightly bent line.

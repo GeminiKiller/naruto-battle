@@ -18,6 +18,7 @@
     fire: { cost: 30, hurt: 20, wind: 0.5, fly: 1.1, beats: 'rasengan' },
     dragon: { cost: 42, hurt: 28, wind: 0.95, fly: 1.1, beats: 'fire' },
     swap: { cost: 18, wait: 4, lasts: 1 },          // whatever lands meanwhile hits a log
+    wall: { cost: 24, wait: 7, lasts: 3 },          // stops whatever comes from the front
     clone: { cost: 32, wait: 9, guards: 2 },        // hits that land on a clone instead
     teleport: { cost: 26, wait: 9, lasts: 4.5 },    // the next attack in this time comes from behind
     sharingan: { cost: 22, wait: 15, lasts: 8 },    // attacks at you are slower, signs are seen early
@@ -38,14 +39,15 @@
     next() {
       const { health, start } = this.rules;
       this.round++; this.phase = 'ready'; this.t = 0; this.left = this.rules.round; this.shots = [];
-      this.fighters = [0, 1].map(() => ({ health, chakra: start, guards: 0, swap: 0, gone: 0, behind: 0, eyes: 0, cloak: 0, cloaked: false, wait: {}, sign: null }));
+      this.fighters = [0, 1].map(() => ({ health, chakra: start, guards: 0, swap: 0, gone: 0, behind: 0, eyes: 0, cloak: 0, wall: 0, cloaked: false, wait: {}, signs: { L: null, R: null } }));
       this.say('ready', { round: this.round });
     }
     say(type, more) { this.events.push({ type, ...more }); }
     take() { const e = this.events; this.events = []; return e; }
 
-    // What a fighter's hands are doing right now, before anything is cast.
-    tell(who, name, charge) { this.fighters[who].sign = name ? { name, charge } : null; }
+    // What a fighter's hand is doing right now, before anything is cast. Each hand, 'L' or 'R'
+    // on the screen, can make a sign of its own; a sign for both hands counts as 'R'.
+    tell(who, hand, name, charge) { this.fighters[who].signs[hand] = name ? { name, charge } : null; }
 
     // Can this be cast now? '' means yes, otherwise the reason: 'pause', 'wait', 'chakra' or 'health'.
     blocked(who, name) {
@@ -57,22 +59,23 @@
       return f.chakra < j.cost ? 'chakra' : '';
     }
 
-    cast(who, name) {
+    cast(who, name, hand = 'R') {
       const why = this.blocked(who, name), f = this.fighters[who], j = JUTSU[name];
       if (why) { if (why !== 'pause') this.say('refused', { who, name, why }); return why; }
-      f.chakra = Math.max(0, f.chakra - j.cost); if (j.wait) f.wait[name] = j.wait; f.sign = null;
+      f.chakra = Math.max(0, f.chakra - j.cost); if (j.wait) f.wait[name] = j.wait; f.signs[hand] = null;
       if (j.hurt) {
         const behind = f.behind > 0; f.behind = 0;
-        const shot = { id: ++this.ids, who, name, t: 0, wind: j.wind, fly: j.fly * (behind ? this.rules.behind : 1), p: 0, behind, boost: 1 };
-        this.shots.push(shot); this.say('cast', { who, name, id: shot.id, behind });
+        const shot = { id: ++this.ids, who, name, hand, t: 0, wind: j.wind, fly: j.fly * (behind ? this.rules.behind : 1), p: 0, behind, boost: 1 };
+        this.shots.push(shot); this.say('cast', { who, name, hand, id: shot.id, behind });
         return '';
       }
       if (name === 'swap') f.swap = j.lasts;
+      if (name === 'wall') f.wall = j.lasts;
       if (name === 'clone') f.guards = j.guards;
       if (name === 'teleport') { f.behind = j.lasts; f.gone = this.rules.gone; }
       if (name === 'sharingan') f.eyes = j.lasts;
       if (name === 'cloak') { f.cloak = j.lasts; f.cloaked = true; }
-      this.say('cast', { who, name });
+      this.say('cast', { who, name, hand });
       return '';
     }
 
@@ -89,7 +92,7 @@
       this.fighters.forEach((f, who) => {
         f.chakra = Math.min(rules.chakra, f.chakra + rules.regen * (f.cloak > 0 ? rules.thirst : 1) * dt);
         for (const n in f.wait) f.wait[n] = Math.max(0, f.wait[n] - dt);
-        for (const k of ['swap', 'gone', 'behind', 'eyes', 'cloak']) if (f[k] > 0 && (f[k] -= dt) <= 0) { f[k] = 0; this.say('ends', { who, what: k }); }
+        for (const k of ['swap', 'gone', 'behind', 'eyes', 'cloak', 'wall']) if (f[k] > 0 && (f[k] -= dt) <= 0) { f[k] = 0; this.say('ends', { who, what: k }); }
       });
       for (const s of this.shots) {
         s.t += dt;
@@ -115,6 +118,7 @@
     land(s) {
       const who = 1 - s.who, f = this.fighters[who], by = this.fighters[s.who], { rules } = this, about = { who, name: s.name, id: s.id, behind: s.behind };
       if (f.swap > 0 || f.gone > 0) { f.chakra = Math.min(rules.chakra, f.chakra + rules.refund); return this.say('dodge', { ...about, how: f.swap > 0 ? 'swap' : 'teleport' }); }
+      if (f.wall > 0 && !s.behind) return this.say('block', about);
       if (f.guards > 0 && !s.behind) { f.guards = Math.max(0, f.guards - (s.name === 'dragon' ? 2 : 1)); return this.say('guard', { ...about, left: f.guards }); }
       const hurt = Math.max(1, Math.round(JUTSU[s.name].hurt * s.boost * (by.cloak > 0 ? rules.rage : 1) * (f.cloak > 0 ? rules.hide : 1)));
       f.health = Math.max(rules.endless ? 1 : 0, f.health - hurt); this.say('hit', { ...about, hurt, strong: s.boost > 1 });
@@ -124,7 +128,7 @@
     end(why) {
       const [a, b] = this.fighters.map(f => f.health), winner = a === b ? null : a > b ? 0 : 1;
       if (winner !== null) this.wins[winner]++;
-      this.shots = []; this.t = 0; this.fighters.forEach(f => { f.sign = null; });
+      this.shots = []; this.t = 0; this.fighters.forEach(f => { f.signs = { L: null, R: null }; });
       const last = Math.max(...this.wins) >= this.rules.wins || this.round >= this.rules.rounds;
       this.phase = last ? 'done' : 'pause';
       this.say('round', { winner, why, wins: [...this.wins] });

@@ -8,13 +8,13 @@ class Person {
   constructor(fight, skill) { this.f = fight; this.s = skill; this.queue = null; this.rest = 1; this.seen = 0; this.known = new Set(); }
   step(dt) {
     const { f, s } = this, r = Math.random; if (f.phase !== 'fight') { this.queue = null; this.rest = 1; return; }
-    const can = n => !f.blocked(0, n), rival = f.fighters[1], sign = rival.sign;
+    const can = n => !f.blocked(0, n), rival = f.fighters[1], sign = rival.signs.R || rival.signs.L, pair = rival.signs.R && rival.signs.L || f.shots.filter(o => o.who === 1).length > 1;
     if (sign && sign.charge > 0.35 && !this.reading) {
       this.reading = true;
-      if (ATTACKS.includes(sign.name) && r() < s.notice) { const best = answerTo(sign.name); const n = r() < s.right && can(best) ? best : can('swap') ? 'swap' : null; if (n) this.queue = { name: n, in: s.react * (0.75 + 0.5 * r()) + (n === 'swap' ? 0.7 : 0) + s.hold }; }
+      if (ATTACKS.includes(sign.name) && r() < s.notice) { const best = answerTo(sign.name); const n = pair && r() < s.right && can('wall') ? 'wall' : r() < s.right && can(best) ? best : can('swap') && r() < 0.5 ? 'swap' : can('wall') ? 'wall' : null; if (n) this.queue = { name: n, in: s.react * (0.75 + 0.5 * r()) + (n === 'swap' ? 0.7 : 0) + s.hold }; }
     }
     if (!sign) this.reading = false;
-    if (this.queue) { if ((this.queue.in -= dt) <= 0) { if (r() < s.miss) this.queue.in = 0.6; else { f.cast(0, this.queue.name); this.queue = null; this.rest = s.rest * (0.6 + 0.8 * r()); } } return; }
+    if (this.queue) { if ((this.queue.in -= dt) <= 0) { if (r() < s.miss) this.queue.in = 0.6; else { const n = this.queue.name, more = JUTSU[n].hurt && r() < s.twice && ATTACKS.filter(o => o !== n && JUTSU[o].cost <= f.fighters[0].chakra - JUTSU[n].cost); f.cast(0, n); if (more && more.length) f.cast(0, more[Math.floor(r() * more.length)], 'L'); this.queue = null; this.rest = s.rest * (0.6 + 0.8 * r()); } } return; }
     if ((this.rest -= dt) <= 0) {
       const mine = f.fighters[0], all = ATTACKS.filter(can);
       const n = can('cloak') ? 'cloak' : !mine.guards && can('clone') && r() < 0.12 ? 'clone' : can('teleport') && mine.chakra > 56 && r() < 0.1 ? 'teleport' : all.length ? all[Math.floor(r() * all.length)] : null;
@@ -23,11 +23,11 @@ class Person {
   }
 }
 const SKILLS = {
-  beginner: { react: 1.0, hold: 0.8, notice: 0.4, right: 0.45, miss: 0.25, rest: 2.4 },
-  average: { react: 0.7, hold: 0.65, notice: 0.65, right: 0.7, miss: 0.15, rest: 1.5 },
-  good: { react: 0.45, hold: 0.55, notice: 0.85, right: 0.88, miss: 0.08, rest: 0.9 }
+  beginner: { react: 1.0, hold: 0.8, notice: 0.4, right: 0.45, miss: 0.25, rest: 2.4, twice: 0.05 },
+  average: { react: 0.7, hold: 0.65, notice: 0.65, right: 0.7, miss: 0.15, rest: 1.5, twice: 0.12 },
+  good: { react: 0.45, hold: 0.55, notice: 0.85, right: 0.88, miss: 0.08, rest: 0.9, twice: 0.25 }
 };
-console.log('player    level    wins   round  out%  per round: casts hits guards dodges beats clashes');
+console.log('player    level    wins   round  out%  per round: casts hits guards walls dodges beats clashes');
 for (const [who, skill] of Object.entries(SKILLS)) for (const level of ['easy', 'normal', 'hard']) {
   const c = { won: 0, rounds: 0, time: 0, out: 0 }, e = {};
   for (let i = 0; i < N; i++) {
@@ -35,5 +35,5 @@ for (const [who, skill] of Object.entries(SKILLS)) for (const level of ['easy', 
     while (f.phase !== 'done') { const left = f.left; me.step(0.033); bot.step(0.033); f.step(0.033); for (const v of f.take()) { e[v.type] = (e[v.type] || 0) + 1; if (v.type === 'round') { c.rounds++; c.time += f.rules.round - Math.max(0, left); if (v.why === 'out') c.out++; } if (v.type === 'match' && v.winner === 0) c.won++; } }
   }
   const per = k => ((e[k] || 0) / c.rounds).toFixed(1).padStart(5);
-  console.log(who.padEnd(9), level.padEnd(7), String(Math.round(100 * c.won / N)).padStart(4) + '%', (c.time / c.rounds).toFixed(0).padStart(5) + 's', String(Math.round(100 * c.out / c.rounds)).padStart(4) + '%', '          ', per('cast'), per('hit'), per('guard'), per('dodge'), per('beats'), per('clash'));
+  console.log(who.padEnd(9), level.padEnd(7), String(Math.round(100 * c.won / N)).padStart(4) + '%', (c.time / c.rounds).toFixed(0).padStart(5) + 's', String(Math.round(100 * c.out / c.rounds)).padStart(4) + '%', '          ', per('cast'), per('hit'), per('guard'), per('block'), per('dodge'), per('beats'), per('clash'));
 }

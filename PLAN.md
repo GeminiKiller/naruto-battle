@@ -11,11 +11,13 @@ It grows out of [Naruto Jutsu](https://github.com/GeminiKiller/naruto), which al
 
 **Attacks beat each other in a circle:** Water dragon > Fireball > Rasengan > Chidori > Water dragon.
 When two attacks meet, the stronger one goes through and hits harder. Any other pair cancels out.
+Each hand can make its own sign, so two jutsu can start at once.
 
 | Jutsu | What it does in a fight |
 |---|---|
 | Chidori, Rasengan, Fireball, Water dragon | Attacks, from quick and light to slow and heavy |
-| Substitution | Dodges whatever lands in the next second |
+| Substitution | Dodges whatever lands in the next second, from behind too |
+| Earth wall | Stops everything from the front for three seconds |
 | Shadow clone | Two hits land on clones instead of you |
 | Teleport | Dodges, and your next attack comes from behind: no counter, no clones |
 | Sharingan | Shows your rival's next sign early and slows their attacks |
@@ -28,6 +30,7 @@ When two attacks meet, the stronger one goes through and hits harder. Any other 
    to the address to see the numbers.
 3. **Fight a friend by link.** Done. Two browsers connect directly with
    [Trystero](https://github.com/dmotz/trystero): free, no account, and it works from GitHub Pages.
+   The video has a line of its own; where it does not arrive, single pictures go over the line of the fight.
 4. **A small server on Cloudflare**, only if too many pairs cannot connect. It would relay the video
    and could match you with other players.
 

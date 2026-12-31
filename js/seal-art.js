@@ -79,6 +79,9 @@
   const eye = '<circle class="spot line" cx="0" cy="0" r="22"/><circle class="line" cx="0" cy="0" r="11.5"/>' + [0, 120, 240].map(a => at(`rotate(${a})`, '<path class="ink solid" stroke-width="1" d="M0-16A5 5 0 1 1 4-7C9-9 11-14 8-18C5-19 2-18 0-16Z"/>')).join('') + '<circle class="ink solid" stroke-width="1" cx="0" cy="0" r="4"/>';
   const puffs = '<path class="skin solid" stroke="none" d="M-54 30a17 17 0 0 1 8-30a19 19 0 0 1 33-10a17 17 0 0 1 28 12a15 15 0 0 1 2 29Z"/><path class="line" d="M-54 30a17 17 0 0 1 8-30a19 19 0 0 1 33-10a17 17 0 0 1 28 12a15 15 0 0 1 2 29"/>';
 
+  // Blocks of stone, seen from the front.
+  const blocks = [[-84, 60, 44], [-34, 74, 26], [18, 60, 60], [-84, 26, 30], [34, 30, 44]].map(([x, y, w]) => `<path class="spot line" d="M${x} ${y}h${w}v${y === 74 ? 20 : 32}h-${w}Z"/>`).join('');
+
   const ART = {
     clone: ['-92 -138 184 176', at('translate(-20 2)', half) + at('translate(74 -54) rotate(-90) scale(-1 1)', half)],
     fire: ['-114 -148 222 202', tips],
@@ -89,6 +92,7 @@
     cloak: ['-88 -142 176 180', at('translate(0 -6) scale(1.12)', tails) + fist],
     dragon: ['-78 -140 156 178', fingers([1, 1, 1, 0]) + at('translate(52 -20) scale(.9)', drop) + at('translate(-56 -84) scale(.6)', drop)],
     swap: ['-84 -122 168 166', at('translate(18 26) scale(1.25)', puffs) + at('translate(-4 -2)', thumb)],
+    wall: ['-92 -46 184 146', blocks + at('translate(-6 0) scale(1 -1)', thumb)],
     // Signs one hand can make, for when the other one holds the phone.
     clone1: ['-150 -82 176 176', at('translate(24 6) rotate(-90)', half)],
     fire1: ['-78 -140 156 178', fingers([1, 0, 0, 0]) + at('translate(-29 -112) scale(.5)', flame)]
