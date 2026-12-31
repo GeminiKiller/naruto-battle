@@ -24,6 +24,7 @@ body { font: 500 16px/1.4 var(--read); height: 100vh; height: 100dvh; overflow: 
 b { font-weight: 800; }
 button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.gauge { position: fixed; left: 0; top: 0; z-index: 9; background: var(--ink); color: var(--paper); font-size: 12px; padding: 2px 6px; pointer-events: none; }
 .feed { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 
 .page { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; padding: 12px 20px 16px; }
@@ -161,7 +162,14 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 .levels button { background: var(--paper); border: 3px solid var(--ink); margin-right: -3px; padding: 13px 20px; font-size: 16px; transform: skewX(calc(-1 * var(--lean))); }
 .levels button span { display: block; transform: skewX(var(--lean)); }
 .levels button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
-.go { display: flex; align-items: center; gap: 22px; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.big.second { background: var(--paper); }
+.go .plain { margin-right: auto; }
+.invite { display: flex; align-items: center; gap: 18px; }
+.invite canvas { width: clamp(110px, 24cqh, 168px); height: auto; border: 3px solid var(--ink); flex: none; image-rendering: pixelated; }
+.link { font-weight: 800; overflow-wrap: anywhere; margin-bottom: 14px; user-select: all; }
+.small { background: var(--glow); border: 3px solid var(--ink); padding: 12px 18px; font-size: 16px; margin-right: 10px; transform: skewX(calc(-1 * var(--lean))); }
+.small span { display: block; transform: skewX(var(--lean)); }
 .big { background: var(--glow); border: 3px solid var(--ink); font-size: 21px; padding: 17px 38px; box-shadow: 5px 5px 0 var(--ink); transform: skewX(calc(-1 * var(--lean))); transition: translate .12s, box-shadow .12s; }
 .big span { display: block; transform: skewX(var(--lean)); }
 .big:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--ink); }
@@ -170,7 +178,7 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 .load i { position: absolute; inset: 0; background: var(--glow); transform-origin: 0 0; transform: scaleX(var(--p, 0)); transition: transform .25s; }
 .load b { position: absolute; inset: 0; display: grid; place-items: center start; padding: 0 16px; font-size: 15px; transform: skewX(var(--lean)); }
 [data-state="loading"] .load { display: block; }
-[data-state="loading"] .go, [data-state="loading"] .levels { display: none; }
+[data-state="loading"] .go, [data-state="loading"] .levels, [data-state="loading"] .invite { display: none; }
 @media (hover: hover) { .big:hover { translate: -2px -2px; box-shadow: 8px 8px 0 var(--ink); } .levels button:hover:not([aria-checked="true"]), .tools button:hover { background: var(--glow); color: var(--ink); } .plain:hover { border-color: var(--blood); } }
 
 /* ------------------------------------------------------------------ *
@@ -208,16 +216,20 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 500px) {
   .pitch { height: 70%; gap: 11px; padding-top: calc(100cqw * var(--k) + 18px); padding-bottom: 6px; } .pitch p { font-size: 14px; line-height: 1.32; } .pitch h1 { font-size: min(9.500cqw, 6.500cqh); }
-  .levels button { padding: 10px 16px; font-size: 15px; } .big { padding: 13px 28px; font-size: 19px; } .hero { height: 40%; }
+  .levels button { padding: 10px 16px; font-size: 15px; } .big { padding: 12px 19px; font-size: 17px; } .go { gap: 10px 14px; } .plain { font-size: 15px; padding: 6px 2px 4px; } .hero { height: 40%; }
+  .invite { gap: 14px; } .invite canvas { width: 118px; } .link { font-size: 13px; margin-bottom: 8px; } .small { padding: 9px 13px; font-size: 14px; margin-right: 6px; }
 }
-@media (max-aspect-ratio: 1/1) and (max-height: 680px) { .pitch { gap: 7px; } .pitch .note { font-size: 13px; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) {
+  .pitch { height: 78%; gap: 7px; padding-top: calc(100cqw * var(--k) + 12px); } .pitch h1 { font-size: min(8.400cqw, 6.500cqh); } .pitch p { font-size: 13px; } .pitch .note { font-size: 12.500px; } .hero { height: 32%; top: 1%; }
+  .levels button { padding: 8px 14px; } .big { padding: 10px 16px; font-size: 16px; } .go { gap: 8px 14px; } .invite canvas { width: 104px; } .small { padding: 8px 11px; font-size: 13px; }
+}
 /* Wide but low: a phone on its side */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .page { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); gap: 5px; }
   .hud { grid-template-columns: 1fr 58px 1fr; } .side { grid-template: "who health" 15px "pips chakra" 10px / 62px 1fr; } .marks { position: absolute; top: calc(100% + 14px); right: 14px; z-index: 2; } .foe .marks { right: auto; left: 14px; } .who { font-size: 13px; } .pips i { width: 9px; height: 9px; border-width: 2px; } .clock { height: 30px; } .clock b { font-size: 20px; } .health { border-width: 2px; } .chakra { width: 60%; }
   .signs { height: 54px; gap: 4px; } .sign .how, .sign .name { display: none; } .sign .art { top: 3px; bottom: 2px; left: 8%; width: 50%; } .sign .cost { right: 12%; bottom: 17px; } .sign .cost.free, .sign .cost::before { display: none; }
   .tell .art { width: 58px; height: 58px; } .tell b { font-size: 14px; } .tell i { font-size: 12px; } .tell .words { padding: 4px 8px; } .coach { font-size: 13px; padding: 5px 10px; }
-  .pitch p { font-size: 13px; line-height: 1.3; } .pitch { gap: 9px; } .levels button { padding: 9px 13px; font-size: 14px; } .big { padding: 10px 24px; font-size: 17px; } .pitch .note { display: none; }
+  .pitch p { font-size: 13px; line-height: 1.3; } .pitch { gap: 9px; } .levels button { padding: 9px 13px; font-size: 14px; } .big { padding: 10px 20px; font-size: 16px; } .pitch .note { display: none; } .menu.direct .pitch { gap: 6px; } .menu.direct .note { display: block; font-size: 12px; } .invite canvas { width: 100px; } .small { padding: 8px 14px; font-size: 14px; }
 }
 @media (min-width: 1px) and (max-width: 1180px) and (min-aspect-ratio: 1/1) { .sign .how { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } .shout.in { animation: calm var(--secs, 1.4s) both !important; animation-duration: var(--secs, 1.4s) !important; } .card.in { animation: calm 1.35s both !important; animation-duration: 1.35s !important; clip-path: none; } }

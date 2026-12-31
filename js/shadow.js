@@ -73,8 +73,9 @@
       flat.x.fillStyle = INK; flat.x.fillRect(0, 0, W, H); flat.x.drawImage(body.c, 0, 0);
       const m = world.matte, b = src.box, mo = src.mouth;
       m.box = { cx: X(b.cx) / W, left: X(b.left) / W, right: X(b.right) / W, top: clamp(Y(b.top) / H, 0.02, 0.9) }; m.mouth = { x: X(mo.x) / W, y: Y(mo.y) / H, head: mo.head * src.h * s / H };
-      world.eyes = src.eyes ? src.eyes.map(e => ({ x: (X(0) + e.x * src.h * s) / H, y: (Y(0) + e.y * src.h * s) / H, r: e.r * src.h * s / H, lid: e.lid.map(p => ({ x: (X(0) + p.x * src.h * s) / H, y: (Y(0) + p.y * src.h * s) / H })) })) : null;
-      world.person = this.away ? null : body.c; world.at = { x: 0.5 * W / H, y: 0.66, size: 0.15 * U / H };
+      world.eyes = src.eyes && !this.away ? src.eyes.map(e => ({ x: (X(0) + e.x * src.h * s) / H, y: (Y(0) + e.y * src.h * s) / H, r: e.r * src.h * s / H, lid: e.lid.map(p => ({ x: (X(0) + p.x * src.h * s) / H, y: (Y(0) + p.y * src.h * s) / H })) })) : null;
+      world.person = this.away ? null : body.c; const hand = src.at; world.at = hand ? { x: (X(0) + hand.x * src.h * s) / H, y: (Y(0) + hand.y * src.h * s) / H, size: hand.size * src.h * s / H } : { x: 0.5 * W / H, y: 0.66, size: 0.15 * U / H };
+      this.spot = hand ? { x: clamp(world.at.x * H / W, 0.1, 0.9), y: clamp(world.at.y, 0.15, 0.85), s: clamp(world.at.size, 0.08, 0.3) } : null;
     }
   }
 

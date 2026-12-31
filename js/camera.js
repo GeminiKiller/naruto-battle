@@ -82,7 +82,8 @@
     get aspect() { return this.frame.w / this.frame.h; }
     get someone() { return this.matte.ready && this.matte.area > 0.015; }
 
-    // need: { matte, cut, eyes, look }: what the drawing wants to know about you.
+    // need: { matte, cut, eyes, look }: what the drawing wants to know about you. always: a
+    // friend watches, so your outline is needed all the time, but nothing stands on the picture.
     // Returns false as long as there is no picture.
     step(now, need) {
       const { video, vision, world } = this, fresh = !!this.stream && video.readyState >= 2 && video.currentTime !== this.seenTime;
@@ -104,9 +105,9 @@
       // The person: every frame while an effect needs them, otherwise now and then to learn
       // the room. The room is only learned while the hands are known exactly, or a raised
       // hand would be taken for a part of the wall.
-      const all = need.matte || need.cut, sure = now - this.handsRan < 100;
-      if (fresh && (all || (sure && now - this.peopleAt > Math.max(260, vision.cost.people * 6)))) {
-        this.peopleAt = now;
+      const all = need.matte || need.cut, sure = now - this.handsRan < 100; this.traced = false;
+      if (fresh && (all || (need.always && now - this.peopleAt > vision.cost.people * 2.5) || (sure && now - this.peopleAt > Math.max(260, vision.cost.people * 6)))) {
+        this.peopleAt = now; this.traced = true;
         small.x.drawImage(frame.c, 0, 0, small.c.width, small.c.height);
         const known = now - this.handsRan < Math.max(200, vision.cost.hands * 2.2) ? this.hands : [];
         matte.update(vision.people(small.c, frame.c), small.w, small.h, known, aspect, all ? room.bare(small, matte) : null); this.look(all);

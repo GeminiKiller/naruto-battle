@@ -24,18 +24,20 @@ When two attacks meet, the stronger one goes through and hits harder. Any other 
 ## Build order
 
 1. **Fight a bot.** Done. A dark clone, made from your own camera picture. Easy, normal and hard.
-2. **Speed test** with live video from a second player, on phones.
-3. **Fight a friend by link.** Two browsers connect directly with
+2. **Speed test** with live video from a second player, on phones. Open: it needs real devices. Add `&speed`
+   to the address to see the numbers.
+3. **Fight a friend by link.** Done. Two browsers connect directly with
    [Trystero](https://github.com/dmotz/trystero): free, no account, and it works from GitHub Pages.
 4. **A small server on Cloudflare**, only if too many pairs cannot connect. It would relay the video
    and could match you with other players.
 
 ## Rules for the code
 
-- `js/rules.js` knows the fight and nothing about cameras or drawing. The same file can decide an
-  online fight on one player's device later.
+- `js/rules.js` knows the fight and nothing about cameras or drawing. In an online
+  fight one player's browser runs it for both, and the other one repeats what it says.
 - Everything runs in the browser. Against the bot, the video never leaves the device.
-- Online play starts with invite links only: your opponent sees your camera.
+- Online play works with invite links only: your opponent sees you, cut out of your room.
+- Whatever arrives from the other browser is checked before it is used.
 - No clips or pictures from the series. Effects and sounds are drawn and made in code.
 
 This is a fan project. It is free, and it is not connected to the makers of Naruto.

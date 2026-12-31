@@ -7,8 +7,8 @@
   <meta name="description" content="Fight your own shadow with hand signs. Your camera reads your hands, and your jutsu fly across the page.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 1h29l-3 30H0z' fill='%2315131c'/%3E%3Cpath d='M8 25L24 7M8 7l16 18' stroke='%23ffd400' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/fonts.css?v=1">
-  <link rel="stylesheet" href="css/battle.css?v=1">
+  <link rel="stylesheet" href="css/fonts.css?v=2">
+  <link rel="stylesheet" href="css/battle.css?v=2">
 </head>
 <body data-state="menu">
   <main class="page">
@@ -23,7 +23,7 @@
       <div class="panel me" id="panel-0"><div class="face"><canvas id="you" width="960" height="720" role="img" aria-label="Your camera picture"></canvas><div class="card" aria-hidden="true"><b></b><span></span></div></div></div>
       <canvas id="air" aria-hidden="true"></canvas>
       <div id="tell" class="tell"><span class="art"></span><span class="words"><b></b><i></i></span></div>
-      <p id="coach" class="coach" role="status"><span></span></p>
+      <p id="coach" class="coach off" role="status"><span></span></p>
       <div id="shout" class="shout" aria-live="assertive"><b></b><span></span></div>
       <div class="tools">
         <button id="sound" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="full" d="M3 9.500v5h4l5 4.500V5L7 9.500z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
@@ -37,9 +37,16 @@
           <h1 id="title">Fight your<br>own shadow.</h1>
           <p id="pitch" aria-live="polite">Make a hand sign at your camera and the jutsu flies across the page. Your rival is a dark copy of you.</p>
           <div class="levels" id="levels" role="radiogroup" aria-label="How strong is your shadow?"></div>
-          <div class="go"><button id="fight" class="big" type="button"><span>Fight</span></button><button id="learn" class="plain" type="button"><span>Practise the signs</span></button></div>
+          <div class="invite" id="invite" hidden>
+            <canvas id="qr" width="320" height="320" role="img" aria-label="The link as a QR code"></canvas>
+            <div><p class="link" id="link"></p><button id="copy" class="small" type="button"><span>Copy link</span></button><button id="share" class="small" type="button"><span>Share</span></button></div>
+          </div>
+          <div class="go">
+            <button id="fight" class="big" type="button"><span>Fight</span></button><button id="accept" class="big" type="button" hidden><span>Accept the fight</span></button><button id="again" class="big" type="button" hidden><span>Fight again</span></button><button id="duel" class="big second" type="button"><span>Fight a friend</span></button>
+            <button id="learn" class="plain" type="button"><span>Practise the signs</span></button><button id="back" class="plain" type="button" hidden><span>Back to the start</span></button>
+          </div>
           <div class="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
-          <p class="note">The video never leaves this device.</p>
+          <p class="note" id="note">Your video stays on this device, unless you fight a friend.</p>
         </div>
       </div>
     </section>
@@ -48,19 +55,22 @@
   </main>
 
   <noscript>Naruto Battle needs JavaScript to read your hands.</noscript>
-  <script src="js/seals.js?v=1"></script>
-  <script src="js/rules.js?v=1"></script>
-  <script src="js/bot.js?v=1"></script>
-  <script src="js/sound.js?v=1"></script>
-  <script src="js/cutout.js?v=1"></script>
-  <script src="js/places.js?v=1"></script>
-  <script src="js/effects.js?v=1"></script>
-  <script src="js/jutsu.js?v=1"></script>
-  <script src="js/seal-art.js?v=1"></script>
-  <script src="js/vision.js?v=1"></script>
-  <script src="js/camera.js?v=1"></script>
-  <script src="js/shadow.js?v=1"></script>
-  <script src="js/arena.js?v=1"></script>
-  <script src="js/battle.js?v=1"></script>
+  <script src="js/seals.js?v=2"></script>
+  <script src="js/rules.js?v=2"></script>
+  <script src="js/bot.js?v=2"></script>
+  <script src="js/mirror.js?v=2"></script>
+  <script src="js/sound.js?v=2"></script>
+  <script src="js/cutout.js?v=2"></script>
+  <script src="js/places.js?v=2"></script>
+  <script src="js/effects.js?v=2"></script>
+  <script src="js/jutsu.js?v=2"></script>
+  <script src="js/seal-art.js?v=2"></script>
+  <script src="js/vision.js?v=2"></script>
+  <script src="js/camera.js?v=2"></script>
+  <script src="js/shadow.js?v=2"></script>
+  <script src="js/friend.js?v=2"></script>
+  <script src="js/online.js?v=2"></script>
+  <script src="js/arena.js?v=2"></script>
+  <script src="js/battle.js?v=2"></script>
 </body>
 </html>

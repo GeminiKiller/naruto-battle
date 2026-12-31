@@ -1,6 +1,8 @@
 # Naruto Battle
 
-Fight a dark copy of yourself with hand signs. Your camera reads your hands, and your jutsu fly across the page.
+Fight a friend, or a dark copy of yourself, with hand signs. Your camera reads your hands, and your jutsu fly across the page.
+
+**Play it: https://geminikiller.github.io/naruto-battle/**
 
 ## Play
 
@@ -9,6 +11,18 @@ Open the page in Chrome, Edge or Safari, press **Fight**, and allow the camera. 
 To run it on your own computer, download this folder and double-click `index.html`. It needs the internet once per visit, to load the hand tracker.
 
 New to the signs? Press **Practise the signs** and hit a log until you know all nine.
+
+## Fight a friend
+
+1. Press **Fight a friend** and allow the camera.
+2. Send the link, or let your friend scan the code with a phone.
+3. The fight starts by itself as soon as both of you are there.
+
+There is no account and nothing to install. You see each other live, cut out of your rooms and put into the scene. If one of you switches to another tab, the fight waits. If one of you leaves, the same link brings you back together.
+
+**It does not connect?** The two browsers talk directly, and some networks do not allow that, mostly in offices and on some mobile networks. Try the same Wi-Fi, or another network.
+
+**It is slow?** Add `&speed` to the end of the address (`#speed` if there is no `#` yet) and reload: a line at the top shows how fast your device and the connection are.
 
 ## The four attacks
 
@@ -39,11 +53,13 @@ No hands free? Tap a card, or press 1 to 9. It takes just as long as the sign.
 
 ## Your camera
 
-The video stays on your device. Nothing is recorded or sent. The hand tracker (MediaPipe) is downloaded and runs in your browser. The copy your shadow is made of is thrown away when you close the page.
+**Against your shadow** the video stays on your device. Nothing is recorded or sent. The hand tracker (MediaPipe) is downloaded and runs in your browser. The copy your shadow is made of is thrown away when you close the page.
 
-## Coming next
+**Against a friend** your picture goes straight to their browser, encrypted, and only the part with you in it: your room is painted black before it leaves. Nobody sends sound. Three things to know:
 
-Fighting a friend through a link. See [PLAN.md](PLAN.md).
+- As in every direct call, your friend's browser learns your network address.
+- To find each other, the browsers leave scrambled notes at public relays (the Nostr network) and ask Google and Cloudflare for their own network address. The relays see neither your picture nor your fight.
+- Whoever has the link can join, so send it only to the person you want to fight. A third visitor is turned away. Every fight you start gets a new link.
 
 ## For developers
 
@@ -51,11 +67,12 @@ No build step: plain scripts in `js/`, loaded in order by `index.html`.
 
 - `rules.js` is the fight itself, without any drawing. `bot.js` plays it.
 - `camera.js` finds you and your hands. `seals.js` turns hands into signs.
+- `mirror.js` is one fight on two devices: one browser runs the rules, the other repeats what it says. `online.js` is the line between them, `friend.js` the picture that goes across.
 - `shadow.js` is the rival's body, `arena.js` the attacks between the panels, `effects.js` and `jutsu.js` everything inside a panel.
 - `battle.js` ties it together.
 
-`node test/balance.mjs 300` plays thousands of matches and prints who wins at each level.
+`node test/balance.mjs 300` plays thousands of matches and prints who wins at each level. `node test/mirror.mjs` plays fights over a pretend slow line, checks that both sides see the same, and throws broken messages at it.
 
 ## Fan project
 
-A free fan project, not connected to the makers of Naruto. All drawings, effects and sounds here are made by code. The fonts are Dela Gothic One and M PLUS 1p, under the [Open Font License](css/OFL.txt).
+A free fan project, not connected to the makers of Naruto. All drawings, effects and sounds here are made by code. The fonts are Dela Gothic One and M PLUS 1p, under the [Open Font License](css/OFL.txt). The connection is made with [Trystero](https://github.com/dmotz/trystero) and the QR code with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both under the MIT licence ([texts](js/lib/LICENSES.txt)) and stored in `js/lib`.
