@@ -26,7 +26,7 @@
       this.world = { frame: this.frame.c, matte: this.matte, room: this.room, person: null, palms: { L: null, R: null }, eyes: null, lips: null, rings: [], fresh: false };
       this.shape = 1; this.most = 960; this.crop = { x: 0, y: 0, w: 1280, h: 720 }; this.hands = []; this.forget();
     }
-    forget() { this.seenTime = -1; this.handsAt = this.handsRan = this.peopleAt = this.learnedAt = this.closeAt = this.closeUntil = this.misses = this.letGoAt = this.round = 0; this.missing = ''; this.trusted = []; this.doubted = []; }
+    forget() { this.seenTime = -1; this.handsAt = this.handsRan = this.peopleAt = this.learnedAt = this.closeAt = this.closeUntil = this.misses = this.letGoAt = this.round = 0; this.missing = ''; this.fist = null; this.trusted = []; this.doubted = []; }
 
     /* starting and stopping */
     async start(onProgress) {
@@ -148,7 +148,16 @@
       this.round++;
       const raws = this.vision.hands(this.frame.c), kept = this.realHands(raws, now);
       if (raws.length === 2 && kept.length < 2 && now - this.letGoAt > 300) { this.letGoAt = now; this.vision.letGo(); }
-      return this.lookCloser(kept, now);
+      return this.pushed(kept, now) || this.lookCloser(kept, now);
+    }
+    // A fist pushed at the camera grows so fast that the tracker loses it. Look for it where
+    // it just was, in two cuts large enough for a fist twice the size.
+    pushed(raws, now) {
+      const { vision, aspect } = this, hands = raws.map(r => readHand(r, aspect)), fist = hands.find(h => h.pose === 'fist');
+      if (fist) { this.fist = { palm: fist.palm, size: fist.size, at: now }; return null; }
+      if (raws.length || !this.fist || now - this.fist.at > 420 || vision.cost.close > 90) return null;
+      const look = side => this.realHands(vision.closer(this.frame.c, { ...this.fist.palm, side: side * this.fist.size }), now), wide = look(9); if (wide.length) return wide.slice(0, 1);
+      const near = vision.cost.close < 45 ? look(6.4) : []; return near.length ? near.slice(0, 1) : null;
     }
     // When a hand seems to be missing, look again from closer up: around the hand that was
     // found, or in front of the chest when there was none. That is slow, so it is left out for

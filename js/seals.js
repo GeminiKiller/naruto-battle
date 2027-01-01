@@ -130,7 +130,7 @@
       } else if (seen.length === 1 && before.length === 2 && (this.tips || touching(before[0].hand, before[1].hand))) {
         this.merged = this.tips ? 'tips' : this.crossed ? 'crossed' : 'together';
         this.mergedAt = now;
-      } else if (now - this.seenAt > 300 || now - this.mergedAt > 6000) {
+      } else if (now - this.seenAt > 300 || now - this.mergedAt > (this.merged === 'together' && seen.length && !raised(seen[0]) ? 700 : 6000)) {
         this.merged = null;
       }
       if (seen.length) this.seenAt = now;
@@ -204,7 +204,7 @@
     if (h.pose === 'ring') return h.lean < 70 ? 'sharingan' : null;
     if (h.pose === 'thumb') return 'swap';
     if (h.pose === 'down') return 'wall';
-    if (h.pose === 'fist') return h.facing > 0.4 && h.lean < 45 ? 'cloak' : null;
+    if (h.pose === 'fist') return h.facing > 0.4 && h.lean < 45 ? 'gather' : null;
     return null;
   }
   // Powers that sit in the hand for as long as it keeps the shape. An open hand seen
@@ -228,8 +228,8 @@
       else if (a.pose === 'two' && b.pose === 'two') out.seal = null; // on the way to one of those
       else if (apart > 2.4) {
         // A fist is also what a resting hand looks like, so any other sign beats it.
-        const signs = hands.map(sign), busy = signs.some(n => n && n !== 'cloak') || hands.some(power);
-        hands.forEach((h, i) => { if (signs[i] !== 'cloak' || !busy) out.signs[h.side] = signs[i]; });
+        const signs = hands.map(sign), busy = signs.some(n => n && n !== 'gather') || hands.some(power);
+        hands.forEach((h, i) => { if (signs[i] !== 'gather' || !busy) out.signs[h.side] = signs[i]; });
       }
       if (apart > 1.7) hands.forEach(hold);
     } else if (hands.length === 1) {
@@ -251,7 +251,8 @@
    *  Holding a seal charges it, then casts once
    * ------------------------------------------------------------------ */
   class SealHold {
-    constructor(times) { this.times = times; this.reset(); }
+    // keeps: signs that are not cast, but stay full for as long as they are held.
+    constructor(times, keeps = []) { this.times = times; this.keeps = keeps; this.reset(); }
     reset() { this.seal = null; this.charge = 0; this.spent = null; this.quiet = 0; this.gap = 0; }
 
     // Returns the seal on the one update where it finishes charging, otherwise null.
@@ -272,6 +273,7 @@
         if (this.gap > 0.12) this.charge -= dt / (seal ? 0.12 : 0.3);
         if (this.charge <= 0) { this.charge = 0; this.seal = null; }
       }
+      if (this.charge >= 1 && this.keeps.includes(this.seal)) { this.charge = 1; return null; }
       if (this.charge >= 1) {
         const done = this.seal;
         this.spent = done; this.quiet = 0; this.charge = 0; this.seal = null;
@@ -281,6 +283,41 @@
     }
   }
 
-  NJ.seals = { readHand, readSeal, sign, power, isTips, HandTracker, SealHold, clamp, dist };
+  /* ------------------------------------------------------------------ *
+   *  A fist pushed at the camera grows, and fast
+   * ------------------------------------------------------------------ */
+  class Punch {
+    constructor() { this.reset(); }
+    reset() { this.was = []; this.peak = 0; this.at = 0; this.seen = 0; }
+
+    // hand: what readHand gave, or null. now in ms. Returns true once for every punch.
+    update(hand, now) {
+      if (!hand) { if (this.landed(now)) return true; if (now - this.seen > 250) this.was = []; return false; }
+      this.seen = now; const fist = hand.pose === 'fist', { size } = hand;
+      if (this.peak) { // wait until it is pulled back, or has rested for a while
+        this.peak = Math.max(this.peak, size); if (size > this.peak * 0.86 && now - this.at < 900) return false;
+        this.peak = 0; this.was = [];
+      }
+      // Up close the knuckles hide the fingers, so the end of a punch may look like anything
+      // but fingers that are clearly up.
+      if (!fist && hand.pose !== 'none' && hand.pose !== 'thumb' && hand.pose !== 'down') { const hit = this.landed(now); this.was = []; return hit; }
+      this.was = this.was.filter(s => now - s.t < 420);
+      const low = this.was.length > 1 ? Math.min(...this.was.map(s => s.size)) : Infinity;
+      if (fist) this.was.push({ t: now, size });
+      if (size < low * 1.32) return false;
+      this.peak = size; this.at = now; this.was = []; return true;
+    }
+
+    // Right in front of the camera a fist is often too close to be recognised. One that was
+    // coming fast, and is gone or looks like another sign now, has landed.
+    landed(now) {
+      const last = this.was[this.was.length - 1]; if (!last || this.peak || now - last.t > 260) return false;
+      const from = this.was.filter(s => last.t - s.t < 200).reduce((a, s) => (s.size < a.size ? s : a), last), grown = last.size / from.size - 1;
+      if (grown < 0.1 || grown < (last.t - from.t) * 0.0009) return false;
+      this.peak = last.size; this.at = now; this.was = []; return true;
+    }
+  }
+
+  NJ.seals = { Punch, readHand, readSeal, sign, power, isTips, HandTracker, SealHold, clamp, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = NJ.seals;
 })(typeof window !== 'undefined' ? window : globalThis);

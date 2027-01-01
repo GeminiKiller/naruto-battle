@@ -1,16 +1,33 @@
 # Naruto Battle
 
-Fight a friend, or a dark copy of yourself, with hand signs. Your camera reads your hands, and your jutsu fly across the page.
+Fight a friend, a dark copy of yourself, or one of three ninja, with hand signs. Your camera reads your hands, and your jutsu fly across the page.
 
 **Play it: https://geminikiller.github.io/naruto-battle/**
 
 ## Play
 
-Open the page in Chrome, Edge or Safari, press **Fight**, and allow the camera. Hold still for a moment while your shadow copies you, then make a sign and hold it for about half a second.
+Open the page in Chrome, Edge or Safari, choose a rival, press **Fight**, and allow the camera. Make a sign and hold it for about half a second.
 
 To run it on your own computer, download this folder and double-click `index.html`. It needs the internet once per visit, to load the hand tracker.
 
-New to the signs? Press **Practise the signs** and hit a log until you know them all. **How to fight** explains what beats what and what saves you.
+New here? **How to play** shows you the game in six small steps, and your rival waits for you. **All signs** lets you practise every sign on a log. **Rules** explains what beats what and what saves you.
+
+## Your rivals
+
+| Rival | How it fights |
+| --- | --- |
+| Shadow | A dark copy of you, made from your own camera picture. It can do everything |
+| Ember | Fireball after fireball, and power combos. Rarely defends |
+| Tide | Gathers chakra behind a wall, then sends the Water dragon |
+| Volt | Fast: Chidori, shuriken, and suddenly right behind you |
+
+Each of them fights on Easy, Normal and Hard.
+
+## Chakra
+
+Every jutsu costs chakra, the blue bar. It comes back by itself, and almost three times as fast while you **hold up a fist**. Your other hand has to rest meanwhile, you get hurt more, and any hit breaks your focus.
+
+**Out of chakra?** Push your fist at the camera, fast: that throws a **shuriken**. It costs nothing and does little harm, and every jutsu brushes it aside. But it breaks the focus of a rival who gathers chakra.
 
 ## Fight a friend
 
@@ -39,9 +56,17 @@ Each one beats the next, and the last one beats the first. When two attacks meet
 | Rasengan | Open palm | same |
 | Chidori | Index and little finger up | same |
 
-## Two at once
+## Two at once, and power combos
 
-Each hand can make a sign of its own, and both jutsu start together: two attacks, or an attack from behind your wall. One attack cannot answer two, so stop them with a wall or a dodge. For a fireball with one hand, raise your index finger.
+Each hand can make a sign of its own, and both jutsu start together: two attacks, or an attack from behind your wall. For a fireball with one hand, raise your index finger.
+
+Three pairs become one big attack. It goes through every single attack, and a wall only takes half of it, so dodge. Two power combos cancel out.
+
+| Power combo | One hand | The other hand |
+| --- | --- | --- |
+| Blazing Rasengan | Open palm | One finger up |
+| Thunder dragon | Index and little finger up | Three fingers up |
+| Storm Rasengan | Open palm | Index and little finger up |
 
 ## The six tricks
 
@@ -52,15 +77,15 @@ Each hand can make a sign of its own, and both jutsu start together: two attacks
 | Shadow clone | Cross two fingers of each hand (phone: two fingers, sideways) | Your clones take the next two hits from the front. A dragon takes both at once |
 | Teleport | Two fingers up | You are behind your rival, and only a dodge can stop your next attack |
 | Sharingan | Thumb and index make a ring | You see the rival's next sign, and its attacks are slower |
-| Nine tails | Raise a fist | You hit harder and get hurt less. Only when your health is low, once a round |
+| Nine tails | Hold up a fist | You hit harder and get hurt less. Only when your health is low, once a round. After that, a fist gathers chakra again |
 
-Attacks and most tricks cost chakra, the blue bar. It comes back by itself. A round lasts 60 seconds, and two rounds win the match.
+A round lasts 60 seconds, and two rounds win the match.
 
-No hands free? Tap a card, or press 1 to 9, and 0 for the last one. It takes just as long as the sign. A second card goes to the other hand.
+No hands free? Tap a card, or press 1 to 9, 0 for the fist and the space bar for a shuriken. It takes just as long as the sign. A second card goes to the other hand.
 
 ## Your camera
 
-**Against your shadow** the video stays on your device. Nothing is recorded or sent. The hand tracker (MediaPipe) is downloaded and runs in your browser. The copy your shadow is made of is thrown away when you close the page.
+**Against your shadow or another ninja** the video stays on your device. Nothing is recorded or sent. The hand tracker (MediaPipe) is downloaded and runs in your browser. The copy your shadow is made of is thrown away when you close the page.
 
 **Against a friend** your picture goes straight to their browser, encrypted, and only the part with you in it: your room is painted black before it leaves. Nobody sends sound. Three things to know:
 
@@ -75,10 +100,10 @@ No build step: plain scripts in `js/`, loaded in order by `index.html`.
 - `rules.js` is the fight itself, without any drawing. `bot.js` plays it.
 - `camera.js` finds you and your hands. `seals.js` turns hands into signs.
 - `mirror.js` is one fight on two devices: one browser runs the rules, the other repeats what it says. `online.js` is the line between them, `friend.js` the picture that goes across.
-- `shadow.js` is the rival's body, `arena.js` the attacks between the panels, `effects.js` and `jutsu.js` everything inside a panel.
+- `rivals.js` draws the three ninja, `shadow.js` moves the rival's body, `arena.js` the attacks between the panels, `effects.js` and `jutsu.js` everything inside a panel.
 - `battle.js` ties it together.
 
-`node test/balance.mjs 300` plays thousands of matches and prints who wins at each level. `node test/mirror.mjs` plays fights over a pretend slow line, checks that both sides see the same, and throws broken messages at it.
+`node test/balance.mjs 300 ember` plays thousands of matches against one rival and prints who wins at each level. `node test/mirror.mjs` plays fights over a pretend slow line, checks that both sides see the same, and throws broken messages at it.
 
 ## Fan project
 

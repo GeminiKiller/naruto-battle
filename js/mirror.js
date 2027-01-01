@@ -12,11 +12,11 @@
 (function (root) {
   'use strict';
   const NJ = (root.NJ = root.NJ || {});
-  const { Fight, JUTSU } = NJ.rules;
+  const { Fight, JUTSU, income } = NJ.rules;
 
   const TIMERS = ['guards', 'swap', 'gone', 'behind', 'eyes', 'cloak', 'wall'], PHASES = ['ready', 'fight', 'pause', 'done'];
   const num = (v, lo, hi, or = lo) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
-  const jutsu = n => typeof n === 'string' && Object.prototype.hasOwnProperty.call(JUTSU, n), attack = n => jutsu(n) && !!JUTSU[n].hurt;
+  const jutsu = n => typeof n === 'string' && Object.prototype.hasOwnProperty.call(JUTSU, n), attack = n => jutsu(n) && !!JUTSU[n].hurt, signed = n => jutsu(n) && !JUTSU[n].of && n !== 'shuriken';
   const short = v => Math.round(v * 1000) / 1000;
   const swap = who => (who === 0 ? 1 : who === 1 ? 0 : null), HANDS = ['L', 'R'], other = hand => (hand === 'L' ? 'R' : 'L'); // they face you: left is right
 
@@ -24,13 +24,13 @@
   function pack(fight, events = []) {
     return {
       k: 'fight', phase: fight.phase, t: short(fight.t), left: short(fight.left), round: fight.round, wins: [...fight.wins],
-      fighters: fight.fighters.map(f => ({ health: f.health, chakra: short(f.chakra), cloaked: f.cloaked, signs: Object.fromEntries(HANDS.map(h => [h, f.signs[h] && { name: f.signs[h].name, charge: short(f.signs[h].charge) }])), wait: Object.fromEntries(Object.entries(f.wait).filter(([, v]) => v > 0).map(([n, v]) => [n, short(v)])), ...Object.fromEntries(TIMERS.map(k => [k, short(f[k])])) })),
+      fighters: fight.fighters.map(f => ({ health: f.health, chakra: short(f.chakra), cloaked: f.cloaked, gather: f.gather, signs: Object.fromEntries(HANDS.map(h => [h, f.signs[h] && { name: f.signs[h].name, charge: short(f.signs[h].charge) }])), wait: Object.fromEntries(Object.entries(f.wait).filter(([, v]) => v > 0).map(([n, v]) => [n, short(v)])), ...Object.fromEntries(TIMERS.map(k => [k, short(f[k])])) })),
       shots: fight.shots.map(s => ({ id: s.id, who: s.who, name: s.name, hand: s.hand, t: short(s.t), wind: s.wind, fly: s.fly, p: short(s.p), behind: s.behind, won: !!s.won })),
       events
     };
   }
 
-  const sign = s => (s && jutsu(s.name) ? { name: s.name, charge: num(s.charge, 0, 1) } : null);
+  const sign = s => (s && signed(s.name) ? { name: s.name, charge: num(s.charge, 0, 1) } : null);
   function shot(s) {
     if (!s || !attack(s.name) || swap(s.who) === null) return null;
     return { id: num(s.id, 0, 1e9), who: swap(s.who), name: s.name, hand: other(s.hand), t: num(s.t, 0, 9), wind: num(s.wind, 0, 3), fly: num(s.fly, 0.1, 5, 1), p: num(s.p, 0, 1), behind: !!s.behind, won: !!s.won };
@@ -44,16 +44,17 @@
     cast: e => (jutsu(e.name) ? { name: e.name, hand: other(e.hand), ...(attack(e.name) ? { id: num(e.id, 0, 1e9), behind: !!e.behind } : {}) } : null),
     refused: e => (jutsu(e.name) && ['wait', 'chakra', 'health'].includes(e.why) ? { name: e.name, why: e.why } : null),
     ends: e => (['swap', 'gone', 'behind', 'eyes', 'cloak', 'wall'].includes(e.what) ? { what: e.what } : null),
+    fuse: e => (attack(e.name) && JUTSU[e.name].of && Array.isArray(e.ids) ? { name: e.name, id: num(e.id, 0, 1e9), ids: [num(e.ids[0], 0, 1e9), num(e.ids[1], 0, 1e9)] } : null),
     beats: e => (attack(e.name) && attack(e.other) ? { name: e.name, other: e.other, id: num(e.id, 0, 1e9), lost: num(e.lost, 0, 1e9) } : null),
     clash: e => (Array.isArray(e.ids) && Array.isArray(e.names) && e.names.length === 2 && e.names.every(attack) ? { ids: [num(e.ids[0], 0, 1e9), num(e.ids[1], 0, 1e9)], names: [...e.names] } : null),
     dodge: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), behind: !!e.behind, how: e.how === 'swap' ? 'swap' : 'teleport' } : null),
     block: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), behind: !!e.behind } : null),
     guard: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), left: num(e.left, 0, 2) } : null),
-    hit: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), hurt: num(e.hurt, 0, 100), strong: !!e.strong, behind: !!e.behind } : null),
+    hit: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), hurt: num(e.hurt, 0, 100), strong: !!e.strong, behind: !!e.behind, broke: !!e.broke, open: !!e.open } : null),
     round: e => ({ winner: swap(e.winner), why: e.why === 'out' ? 'out' : 'time', wins: wins(e.wins) }),
     match: e => ({ winner: swap(e.winner), wins: wins(e.wins) })
   };
-  const SIDED = ['cast', 'refused', 'ends', 'beats', 'dodge', 'block', 'guard', 'hit'];
+  const SIDED = ['cast', 'fuse', 'refused', 'ends', 'beats', 'dodge', 'block', 'guard', 'hit'];
   function event(e) {
     if (!e || typeof e.type !== 'string' || !Object.prototype.hasOwnProperty.call(EVENTS, e.type)) return null;
     const more = EVENTS[e.type](e), who = swap(e.who); if (!more || (SIDED.includes(e.type) && who === null)) return null;
@@ -64,7 +65,7 @@
   function clean(m) {
     if (!m || !PHASES.includes(m.phase) || !Array.isArray(m.fighters) || m.fighters.length !== 2 || !Array.isArray(m.shots) || !Array.isArray(m.events)) return null;
     const fighters = [m.fighters[1], m.fighters[0]].map(f => (f && typeof f === 'object' ? {
-      health: num(f.health, 0, 100), chakra: num(f.chakra, 0, 100), cloaked: !!f.cloaked, signs: { L: sign(f.signs && f.signs.R), R: sign(f.signs && f.signs.L) },
+      health: num(f.health, 0, 100), chakra: num(f.chakra, 0, 100), cloaked: !!f.cloaked, gather: !!f.gather, signs: { L: sign(f.signs && f.signs.R), R: sign(f.signs && f.signs.L) },
       wait: Object.fromEntries(Object.entries(f.wait || {}).filter(([n]) => jutsu(n)).map(([n, v]) => [n, num(v, 0, 60)])), ...Object.fromEntries(TIMERS.map(k => [k, num(f[k], 0, 60)]))
     } : null));
     if (fighters.includes(null)) return null;
@@ -91,7 +92,7 @@
     }
     cast(who, name, hand = 'R') {
       const why = this.blocked(who, name);
-      if (why) { if (why !== 'pause') this.say('refused', { who, name, why }); return why; }
+      if (why) { if (why !== 'pause' && why !== 'never' && name !== 'shuriken') this.say('refused', { who, name, why }); return why; }
       this.fighters[0].signs[hand] = null; this.mine[hand] = ''; this.send({ k: 'cast', name, hand }); return '';
     }
 
@@ -101,7 +102,7 @@
       this.clock += dt; this.t += dt; if (this.phase !== 'fight') return;
       const { rules } = this; this.left = Math.max(0, this.left - dt);
       for (const f of this.fighters) {
-        f.chakra = Math.min(rules.chakra, f.chakra + rules.regen * (f.cloak > 0 ? rules.thirst : 1) * dt);
+        f.chakra = Math.min(rules.chakra, f.chakra + income(f, rules) * dt);
         for (const n in f.wait) f.wait[n] = Math.max(0, f.wait[n] - dt);
         for (const k of TIMERS) if (k !== 'guards' && f[k] > 0) f[k] = Math.max(0.001, f[k] - dt);
       }

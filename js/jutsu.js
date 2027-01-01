@@ -449,7 +449,39 @@
 
   Cloak.warm = show => show.painter('cloak', CLOAK_FRAG);
 
+  /* ------------------------------------------------------------------ *
+   *  Gathering chakra: light runs up around you for as long as you hold on
+   * ------------------------------------------------------------------ */
+  class Gather {
+    constructor(show, w) {
+      this.t = 0; this.power = 0; this.over = false; this.x = w.matte.box ? w.matte.box.cx : 0.5; this.wide = 0.3;
+      this.lines = Array.from({ length: 26 }, (_, i) => ({ a: (i + rnd(0.1, 0.9)) / 26 * TAU, t: rnd(0, 1), v: rnd(0.7, 1.3), h: rnd(0.2, 0.5) }));
+      show.sound.loop('gather', { level: 0.6, fade: 0.25 });
+    }
+    get plain() { return true; }
+    get left() { return 1; }
+    update(dt, show, w) {
+      this.t += dt; this.power = clamp(this.power + (this.over ? -dt / 0.2 : dt / 0.3)); const b = w.matte.box;
+      if (b) { const k = 1 - Math.exp(-dt * 5); this.x += (b.cx - this.x) * k; this.wide += (clamp((b.right - b.left) / 2 * show.W / show.U, 0.22, 0.5) - this.wide) * k; }
+      for (const l of this.lines) { l.t += dt * l.v * 1.5; if (l.t > 1) { l.t -= 1; l.a = rnd(0, TAU); } }
+      return !this.over || this.power > 0;
+    }
+    ring(x, show, front) {
+      const { W, H, U } = show, cx = this.x * W, cy = H * Math.min(0.96, show.floor * 0.98), rx = this.wide * U * 1.25, ry = rx * 0.2, p = smooth(this.power);
+      x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const k = (this.t * 0.9 + i / 3) % 1; x.globalAlpha = p * (1 - k) * 0.8; x.strokeStyle = '#6cc4ff'; x.lineWidth = U * 0.012 * k; x.beginPath(); x.ellipse(cx, cy, rx * (1.5 - 0.7 * k), ry * (1.5 - 0.7 * k), 0, front ? 0 : Math.PI, front ? Math.PI : TAU); x.stroke(); } // rings closing in
+      for (const l of this.lines) {
+        if ((Math.sin(l.a) > 0) !== front) continue; const k = l.t, px = cx + Math.cos(l.a) * rx * (1 - 0.18 * k), y0 = cy + Math.sin(l.a) * ry - k * U * 0.85, h = l.h * U * Math.sin(Math.PI * Math.min(1, k + 0.12)), a = p * Math.sin(Math.PI * k) * (front ? 0.95 : 0.6);
+        for (const [w, c] of [[0.016, `rgba(40,130,255,${a * 0.5})`], [0.006, `rgba(190,232,255,${a})`]]) { const g = x.createLinearGradient(0, y0 - h, 0, y0); g.addColorStop(0, 'rgba(60,150,255,0)'); g.addColorStop(0.35, c); g.addColorStop(1, 'rgba(60,150,255,0)'); x.globalAlpha = 1; x.strokeStyle = g; x.lineWidth = U * w; x.beginPath(); x.moveTo(px, y0); x.lineTo(px, y0 - h); x.stroke(); }
+      }
+      x.restore();
+    }
+    back(x, show) { light(x, this.x * show.W, show.H * 0.72, show.U * 0.8, '60,150,255', 0.3 * smooth(this.power)); this.ring(x, show, false); }
+    front(x, show) { this.ring(x, show, true); }
+    end(show) { show.sound.stop('gather', 0.25); }
+  }
+
   NJ.dragon = { head: dragonHead, ribbon, DEEP, BLUE, SKY, FOAM };
   NJ.log = drawLog;
-  NJ.jutsu = { swap: Swap, cloak: Cloak, dragon: Dragon, sharingan: Sharingan, wall: Wall };
+  NJ.jutsu = { swap: Swap, cloak: Cloak, dragon: Dragon, sharingan: Sharingan, wall: Wall, gather: Gather };
 })(window);

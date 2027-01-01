@@ -6,12 +6,14 @@ It grows out of [Naruto Jutsu](https://github.com/GeminiKiller/naruto), which al
 ## A fight
 
 - A round lasts 60 seconds. The first to win two rounds wins the match.
-- Each fighter has health and chakra. Every jutsu costs chakra, and chakra comes back by itself.
+- Each fighter has health and chakra. Every jutsu costs chakra, and chakra comes back by itself,
+  or faster while you hold up a fist. A shuriken, thrown by pushing a fist forward, costs nothing.
 - An attack takes one to two seconds to land. That is enough time to read it and answer.
 
 **Attacks beat each other in a circle:** Water dragon > Fireball > Rasengan > Chidori > Water dragon.
 When two attacks meet, the stronger one goes through and hits harder. Any other pair cancels out.
-Each hand can make its own sign, so two jutsu can start at once.
+Each hand can make its own sign, so two jutsu can start at once. Three pairs of attacks become a
+power combo: Blazing Rasengan, Thunder dragon and Storm Rasengan.
 
 | Jutsu | What it does in a fight |
 |---|---|
@@ -25,7 +27,8 @@ Each hand can make its own sign, so two jutsu can start at once.
 
 ## Build order
 
-1. **Fight a bot.** Done. A dark clone, made from your own camera picture. Easy, normal and hard.
+1. **Fight a bot.** Done. A dark clone, made from your own camera picture, and three
+   ninja with their own look and style. Easy, normal and hard. An introduction shows the game in six steps.
 2. **Speed test** with live video from a second player, on phones. Open: it needs real devices. Add `&speed`
    to the address to see the numbers.
 3. **Fight a friend by link.** Done. Two browsers connect directly with

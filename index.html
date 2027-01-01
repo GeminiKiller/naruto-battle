@@ -7,8 +7,8 @@
   <meta name="description" content="Fight your own shadow with hand signs. Your camera reads your hands, and your jutsu fly across the page.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 1h29l-3 30H0z' fill='%2315131c'/%3E%3Cpath d='M8 25L24 7M8 7l16 18' stroke='%23ffd400' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/fonts.css?v=3">
-  <link rel="stylesheet" href="css/battle.css?v=3">
+  <link rel="stylesheet" href="css/fonts.css?v=4">
+  <link rel="stylesheet" href="css/battle.css?v=4">
 </head>
 <body data-state="menu">
   <main class="page">
@@ -33,21 +33,22 @@
 
       <div class="menu" id="menu">
         <div class="burst" aria-hidden="true"></div>
-        <canvas class="hero" id="hero" width="840" height="880" aria-hidden="true"></canvas>
+        <canvas class="hero" id="hero" width="840" height="910" aria-hidden="true"></canvas>
+        <div class="rivals" id="rivals" role="radiogroup" aria-label="Choose your rival"></div>
         <div class="pitch">
-          <h1 id="title">Fight your<br>own shadow.</h1>
-          <p id="pitch" aria-live="polite">Make a hand sign at your camera and the jutsu flies across the page. Your rival is a dark copy of you.</p>
-          <div class="levels" id="levels" role="radiogroup" aria-label="How strong is your shadow?"></div>
+          <h1 id="title">Fight yourself.</h1>
+          <p id="pitch" aria-live="polite">Your hand signs throw jutsu across the page. Your rival is a dark copy of you.</p>
+          <div class="levels" id="levels" role="radiogroup" aria-label="How strong is your rival?"></div>
           <div class="invite" id="invite" hidden>
             <canvas id="qr" width="320" height="320" role="img" aria-label="The link as a QR code"></canvas>
             <div><p class="link" id="link"></p><button id="copy" class="small" type="button"><span>Copy link</span></button><button id="share" class="small" type="button"><span>Share</span></button></div>
           </div>
           <div class="go">
             <button id="fight" class="big" type="button"><span>Fight</span></button><button id="accept" class="big" type="button" hidden><span>Accept the fight</span></button><button id="again" class="big" type="button" hidden><span>Fight again</span></button><button id="duel" class="big second" type="button"><span>Fight a friend</span></button>
-            <button id="learn" class="plain" type="button"><span>Practise the signs</span></button><button id="help" class="plain" type="button"><span>How to fight</span></button><button id="back" class="plain" type="button" hidden><span>Back to the start</span></button>
+            <button id="intro" class="plain" type="button"><span>How to play</span></button><button id="learn" class="plain" type="button"><span>All signs</span></button><button id="help" class="plain" type="button"><span>Rules</span></button><button id="back" class="plain" type="button" hidden><span>Back to the start</span></button>
           </div>
           <div class="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
-          <p class="note" id="note">Your video stays on this device, unless you fight a friend.</p>
+          <p class="note" id="note">Only a friend you fight sees your video.</p>
         </div>
       </div>
     </section>
@@ -57,33 +58,39 @@
 
   <dialog id="guide" class="guide" aria-labelledby="guide-title">
     <button id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-    <h2 id="guide-title">How to fight</h2>
+    <h2 id="guide-title">Rules</h2>
+    <h3>Chakra</h3>
+    <p>Every jutsu costs chakra, the blue bar. It fills by itself, and almost three times as fast while you hold up a fist.</p>
+    <div class="saves" id="basics"></div>
     <h3>What beats what</h3>
     <p>When two attacks meet, the stronger one flies on and hits harder. Any other two cancel out.</p>
     <div class="ring" id="ring"></div>
     <h3>What saves you</h3>
     <div class="saves" id="saves"></div>
-    <h3>Two at once</h3>
-    <p>Make one sign with each hand and both jutsu start together: two attacks, or an attack behind a wall. One attack cannot answer two, so use a wall or a dodge. For a fireball with one hand, raise your index finger.</p>
+    <h3>Power combos</h3>
+    <p>Make one sign with each hand. These pairs become one big attack that goes through every single one. A wall only takes half of it, so dodge.</p>
+    <div class="combos" id="combos"></div>
+    <p>Any other two jutsu start side by side: two attacks, or an attack behind your wall.</p>
   </dialog>
 
   <noscript>Naruto Battle needs JavaScript to read your hands.</noscript>
-  <script src="js/seals.js?v=3"></script>
-  <script src="js/rules.js?v=3"></script>
-  <script src="js/bot.js?v=3"></script>
-  <script src="js/mirror.js?v=3"></script>
-  <script src="js/sound.js?v=3"></script>
-  <script src="js/cutout.js?v=3"></script>
-  <script src="js/places.js?v=3"></script>
-  <script src="js/effects.js?v=3"></script>
-  <script src="js/jutsu.js?v=3"></script>
-  <script src="js/seal-art.js?v=3"></script>
-  <script src="js/vision.js?v=3"></script>
-  <script src="js/camera.js?v=3"></script>
-  <script src="js/shadow.js?v=3"></script>
-  <script src="js/friend.js?v=3"></script>
-  <script src="js/online.js?v=3"></script>
-  <script src="js/arena.js?v=3"></script>
-  <script src="js/battle.js?v=3"></script>
+  <script src="js/seals.js?v=4"></script>
+  <script src="js/rules.js?v=4"></script>
+  <script src="js/bot.js?v=4"></script>
+  <script src="js/mirror.js?v=4"></script>
+  <script src="js/sound.js?v=4"></script>
+  <script src="js/cutout.js?v=4"></script>
+  <script src="js/places.js?v=4"></script>
+  <script src="js/effects.js?v=4"></script>
+  <script src="js/jutsu.js?v=4"></script>
+  <script src="js/seal-art.js?v=4"></script>
+  <script src="js/rivals.js?v=4"></script>
+  <script src="js/vision.js?v=4"></script>
+  <script src="js/camera.js?v=4"></script>
+  <script src="js/shadow.js?v=4"></script>
+  <script src="js/friend.js?v=4"></script>
+  <script src="js/online.js?v=4"></script>
+  <script src="js/arena.js?v=4"></script>
+  <script src="js/battle.js?v=4"></script>
 </body>
 </html>

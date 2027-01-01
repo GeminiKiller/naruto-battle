@@ -179,6 +179,12 @@
     },
 
     // Rock grinding upwards.
+    // Thin steel, thrown.
+    steel(kit, t, { level = 0.5, side = 0 } = {}) {
+      const p = pan(kit, side); p.connect(kit.dry);
+      for (const [q, v] of [[3150, 0.1], [4710, 0.07], [6230, 0.04]]) { const o = tone(kit, t, 0.3, 'sine', q * rnd(0.98, 1.02)), g = gain(kit); chain(o, g, p); hit(g.gain, t, level * v, 0.003, 0.24); }
+      S.whoosh(kit, t, { from: 2600, to: 900, dur: 0.16, level: level * 0.5, side });
+    },
     stone(kit, t, { level = 1 } = {}) {
       const f = filter(kit, 'lowpass', 260, 0.8), g = gain(kit); f.frequency.exponentialRampToValueAtTime(900, t + 0.28); f.frequency.exponentialRampToValueAtTime(120, t + 0.7);
       chain(noise(kit, t, 0.9, kit.brown), f, g, kit.dry); hit(g.gain, t, 1.5 * level, 0.03, 0.7);
@@ -330,6 +336,14 @@
       a.type = b.type = 'sawtooth'; a.frequency.value = 55; b.frequency.value = 55.7; a.connect(f); b.connect(f); chain(f, g, out); chain(n, nf, ng, out); a.start(t); b.start(t);
       return { nodes: [a, b, n, lfo(kit, t, g.gain, 0.12, 7.3), wobble(kit, t, f.frequency, 260, 0.004), wobble(kit, t, ng.gain, 0.6, 0.005)],
         grain: { every: [0.03, 0.12], play: (k, at) => { const q = rnd(110, 330), o = tone(k, at, 0.08, 'sine', q), v = gain(k), p = pan(k, rnd(-0.6, 0.6)); o.frequency.exponentialRampToValueAtTime(q * 2.2, at + 0.05); chain(o, v, p, out); hit(v.gain, at, rnd(0.08, 0.3), 0.006, 0.06); } } };
+    },
+
+    // Chakra coming together: a low hum with something rising in it, again and again.
+    gather(kit, t, out) {
+      const a = kit.ac.createOscillator(), b = kit.ac.createOscillator(), n = loopNoise(kit, t, kit.brown), f = filter(kit, 'lowpass', 420, 1), g = gain(kit, 0.16), nf = filter(kit, 'bandpass', 700, 1.2), ng = gain(kit, 0.3);
+      a.type = b.type = 'triangle'; a.frequency.value = 110; b.frequency.value = 165.6; a.connect(f); b.connect(f); chain(f, g, out); chain(n, nf, ng, out); a.start(t); b.start(t);
+      return { nodes: [a, b, n, lfo(kit, t, g.gain, 0.05, 2.6), lfo(kit, t, nf.frequency, 380, 1.3)],
+        grain: { every: [0.05, 0.14], play: (k, at) => { const q = rnd(420, 900), o = tone(k, at, 0.3, 'sine', q), v = gain(k), p = pan(k, rnd(-0.6, 0.6)); o.frequency.exponentialRampToValueAtTime(q * 1.9, at + 0.26); chain(o, v, p, out); hit(v.gain, at, rnd(0.02, 0.06), 0.05, 0.2); } } };
     },
 
     // A river pouring past, close by.

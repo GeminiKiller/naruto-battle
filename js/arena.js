@@ -6,11 +6,12 @@
   'use strict';
   const NJ = (root.NJ = root.NJ || {});
   const { TAU, INK, rnd, smooth, quick, hash, light, bolt, orbPicture, Lettering, makePuff } = NJ.effects.brush;
-  const { clamp } = NJ.seals, { makeCanvas } = NJ.cutout;
+  const { clamp } = NJ.seals, { JUTSU } = NJ.rules;
 
-  const RGB = { fire: '255,120,40', rasengan: '60,165,255', chidori: '120,140,255', dragon: '70,170,255' };
-  const SPOT = { fire: '#ff5a1f', rasengan: '#1fa4ff', chidori: '#7b6cff', dragon: '#2f9df0' };
-  const SIZE = { fire: 0.2, rasengan: 0.13, chidori: 0.15, dragon: 0.2 }; // radius as a share of the short side
+  const RGB = { fire: '255,120,40', rasengan: '60,165,255', chidori: '120,140,255', dragon: '70,170,255', shuriken: '200,214,240', blaze: '255,120,40', thunder: '150,120,255', storm: '110,130,255' };
+  const SPOT = { fire: '#ff5a1f', rasengan: '#1fa4ff', chidori: '#7b6cff', dragon: '#2f9df0', shuriken: '#8b93ad', blaze: '#ff6a1f', thunder: '#8a5cff', storm: '#5d7dff' };
+  const SIZE = { fire: 0.2, rasengan: 0.13, chidori: 0.15, dragon: 0.2, shuriken: 0.05, blaze: 0.27, thunder: 0.28, storm: 0.24 }; // radius as a share of the short side
+  const BEAST = { dragon: 1, thunder: 1 }, LIKE = { blaze: 'fire', storm: 'rasengan' }; // how each one flies, and what it breaks up into
   const mix = (a, b, k) => a + (b - a) * k;
 
   class Air {
@@ -20,13 +21,13 @@
 
     // A shot leaves its caster. from: where, in pixels of this canvas. grow: its size at
     // the start and at the end. Each hand has its own way across.
-    launch(shot, from, grow) { this.flying.set(shot.id, { shot, from, grow, name: shot.name, seed: rnd(0, 99), trail: [], bend: shot.name === 'dragon' ? 0.16 : (shot.hand === 'L' ? -1 : 1) * (0.03 + 0.07 * hash(shot.id)) }); }
+    launch(shot, from, grow) { this.flying.set(shot.id, { shot, from, grow, name: shot.name, seed: rnd(0, 99), trail: [], bend: BEAST[shot.name] ? 0.16 : (shot.hand === 'L' ? -1 : 1) * (0.03 + 0.07 * hash(shot.id)) }); }
     has(id) { return this.flying.has(id); }
 
     // Where a shot is right now, on a slightly bent line.
     place(f, to, p = f.shot.p) {
-      const { from: a } = f, k = f.name === 'dragon' ? smooth(p) * 0.35 + p * 0.65 : p * (0.72 + 0.28 * p), dx = to.x - a.x, dy = to.y - a.y, b = Math.sin(Math.PI * k) * f.bend;
-      const sway = f.name === 'dragon' ? Math.sin(p * 9 + f.seed) * 0.035 * Math.sin(Math.PI * p) : 0;
+      const { from: a } = f, k = BEAST[f.name] ? smooth(p) * 0.35 + p * 0.65 : p * (0.72 + 0.28 * p), dx = to.x - a.x, dy = to.y - a.y, b = Math.sin(Math.PI * k) * f.bend;
+      const sway = BEAST[f.name] ? Math.sin(p * 9 + f.seed) * 0.035 * Math.sin(Math.PI * p) : 0;
       return { x: a.x + dx * k - dy * (b + sway), y: a.y + dy * k + dx * (b + sway) - Math.abs(dx) * 0.04 * Math.sin(Math.PI * k), r: this.U * SIZE[f.name] * mix(...f.grow, k) };
     }
 
@@ -49,7 +50,9 @@
     draw(f, dt) {
       const { x, U } = this, { name, shot } = f, at = this.place(f, f.to), before = this.place(f, f.to, Math.max(0, shot.p - 0.03)), a = Math.atan2(at.y - before.y, at.x - before.x) || 0, r = at.r * smooth((shot.t - shot.wind) / 0.12 + 0.4);
       f.at = at; f.angle = a;
-      if (name === 'dragon') return this.dragon(f, at, a, r);
+      if (name === 'shuriken') return this.star4(f, at, a, r);
+      if (BEAST[name]) { this.dragon(f, at, a, r); if (name === 'thunder') this.bolts(at, r, 9, 2.6); return; }
+      if (LIKE[name]) return this.combo(f, at, a, r, dt);
       light(x, at.x, at.y, r * 3.1, RGB[name], 0.5);
       const d = r * (name === 'fire' ? 2.35 : 1.9), img = orbPicture(name, this.calm ? 0.4 : this.t + f.seed);
       x.save(); x.translate(at.x, at.y); x.rotate(a);
@@ -62,8 +65,30 @@
       if (name === 'chidori') for (let i = 0; i < 4; i++) { const n = Math.floor(this.calm ? 0 : this.t * 24), q = hash(n * 1.7 + i) * TAU, l = r * (1.2 + 1.8 * hash(n + i * 3)); bolt(x, at.x, at.y, at.x + Math.cos(q) * l, at.y + Math.sin(q) * l, U * 0.0028, '110,150,255', 0.26); }
       for (let i = 0; i < dt * 60; i++) this.spark(at.x + rnd(-0.4, 0.4) * r, at.y + rnd(-0.4, 0.4) * r, a + Math.PI + rnd(-0.6, 0.6), rnd(0.2, 0.9) * U, name);
     }
+    // Lightning that jumps off something. far: how many times its size.
+    bolts(at, r, n, far) {
+      const { x, U } = this, beat = Math.floor(this.calm ? 0 : this.t * 22); light(x, at.x, at.y, r * 3.2, '140,110,255', 0.35);
+      for (let i = 0; i < n; i++) { const q = hash(beat * 1.3 + i * 2.1) * TAU, l = r * (0.9 + far * hash(beat + i * 3.7)), s = hash(beat + i) * 0.6 * r; bolt(x, at.x + Math.cos(q) * s, at.y + Math.sin(q) * s, at.x + Math.cos(q) * l, at.y + Math.sin(q) * l, U * 0.0042, i % 2 ? '150,120,255' : '120,170,255', 0.28); }
+    }
+    // A shuriken: small, quick and spinning.
+    star4(f, at, a, r) {
+      const { x } = this, long = r * 5; x.save(); x.translate(at.x, at.y); x.rotate(a);
+      const g = x.createLinearGradient(-long, 0, 0, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.8)'); x.fillStyle = g; x.beginPath(); x.moveTo(-long, 0); x.lineTo(0, -r * 0.5); x.lineTo(0, r * 0.5); x.fill();
+      x.rotate(this.calm ? 0.4 : this.t * 26 + f.seed); for (const [k, c] of [[1.5, INK], [1.14, '#c9d0e2'], [0.62, '#8b93ad']]) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU, d = r * k * (i % 2 ? 0.36 : 1); x.lineTo(Math.cos(q) * d, Math.sin(q) * d); } x.closePath(); x.fill(); }
+      x.fillStyle = INK; x.beginPath(); x.arc(0, 0, r * 0.2, 0, TAU); x.fill(); x.restore();
+    }
+    // Two jutsu in one: a Rasengan wrapped in fire, or in lightning.
+    combo(f, at, a, r, dt) {
+      const { x, U } = this, { name } = f, t = this.calm ? 0.4 : this.t + f.seed; light(x, at.x, at.y, r * 3.4, RGB[name], 0.6);
+      if (name === 'blaze') { const img = orbPicture('fire', t), d = r * 2.5; x.save(); x.translate(at.x, at.y); for (const q of [0, 2.1, 4.2]) { x.save(); x.rotate(q + t * 3.4); if (img) x.drawImage(img, -d * 1.25, -d, 2 * d, 2 * d); x.restore(); } x.restore(); }
+      const core = orbPicture('rasengan', t * 1.3), d = r * (name === 'blaze' ? 1.25 : 1.9), g = x.createRadialGradient(at.x, at.y, 0, at.x, at.y, d * 0.62); g.addColorStop(0, 'rgba(18,92,220,.9)'); g.addColorStop(0.8, 'rgba(14,74,205,.75)'); g.addColorStop(1, 'rgba(14,74,205,0)'); x.fillStyle = g; x.beginPath(); x.arc(at.x, at.y, d * 0.62, 0, TAU); x.fill();
+      if (core) x.drawImage(core, at.x - d, at.y - d, 2 * d, 2 * d);
+      if (name === 'blaze') { x.save(); x.translate(at.x, at.y); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; for (let i = 0; i < 7; i++) { const q = t * 9 + i * 0.9; x.strokeStyle = i % 2 ? 'rgba(255,190,90,.8)' : 'rgba(255,110,30,.8)'; x.lineWidth = r * 0.09 * (1 - i / 9); x.beginPath(); x.ellipse(0, 0, r * (1 + i * 0.1), r * (0.42 + i * 0.07), i * 0.85, q, q + 1.7); x.stroke(); } x.restore(); } else this.bolts(at, r, 10, 2.3);
+      for (let i = 0; i < dt * 90; i++) this.spark(at.x + rnd(-0.6, 0.6) * r, at.y + rnd(-0.6, 0.6) * r, a + Math.PI + rnd(-0.8, 0.8), rnd(0.3, 1.2) * U, name === 'blaze' ? 'fire' : 'chidori');
+    }
     spark(px, py, a, v, name) {
-      const c = name === 'fire' ? (Math.random() < 0.5 ? '#ffd27a' : '#ff6a2a') : name === 'chidori' ? '#c4ccff' : name === 'gold' ? '#ffd84a' : '#9fdcff';
+      name = { blaze: 'fire', thunder: 'chidori', storm: 'chidori' }[name] || name;
+      const c = name === 'shuriken' ? '#fff' : name === 'fire' ? (Math.random() < 0.5 ? '#ffd27a' : '#ff6a2a') : name === 'chidori' ? '#c4ccff' : name === 'gold' ? '#ffd84a' : '#9fdcff';
       this.sparks.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: this.U * (name === 'dragon' ? 2.2 : 0.6), t: 0, life: rnd(0.25, 0.7), w: this.U * rnd(0.002, 0.007), c });
     }
     // The water dragon: its head at the shot, its body along the way it came.
@@ -81,6 +106,8 @@
       const f = this.flying.get(id); if (!f) return null; this.flying.delete(id);
       const at = f.at || { ...f.from, r: this.U * SIZE[f.name] };
       if (how === 'dodge') { this.bursts.push({ kind: 'fade', name: f.name, x: at.x, y: at.y, r: at.r, t: 0, life: 0.25, seed: f.seed }); return at; }
+      if (f.name === 'shuriken') { for (let i = 0; i < 9; i++) this.spark(at.x, at.y, rnd(0, TAU), rnd(0.3, 0.9) * this.U, f.name); return at; }
+      if (JUTSU[f.name].of && how !== 'fuse') this.star(at.x, at.y, this.U * 0.6, SPOT[f.name], 0.5);
       this.bursts.push({ kind: 'blast', name: f.name, x: at.x, y: at.y, r: at.r * (how === 'hit' ? 2 : 1.5), t: 0, life: 0.5, seed: f.seed });
       for (let i = 0; i < (how === 'hit' ? 46 : 24); i++) this.spark(at.x, at.y, rnd(0, TAU), rnd(0.4, 1.9) * this.U, f.name);
       return at;
@@ -91,7 +118,7 @@
     poof(px, py, r) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, d = r * rnd(0.2, 0.8); this.smoke.push({ x: px, y: py, dx: Math.cos(a) * d, dy: Math.sin(a) * d - r * 0.2, r: r * rnd(0.4, 0.7), a: rnd(0, TAU), t: 0, life: rnd(0.4, 0.7), c: this.puffs[i % 2] }); } }
 
     burst(b, dt) {
-      const { x } = this; b.t += dt; const k = b.t / b.life; if (k >= 1) return false;
+      const { x } = this, name = LIKE[b.name] || (b.name === 'thunder' ? 'dragon' : b.name); b.t += dt; const k = b.t / b.life; if (k >= 1) return false;
       if (b.kind === 'star') {
         const r = b.r * (0.55 + 0.45 * quick(k * 2.2)), n = 13; x.save(); x.translate(b.x, b.y); x.rotate(hash(b.seed) * 0.6); x.globalAlpha = clamp((1 - k) * 4); x.lineJoin = 'miter';
         for (const [q, c] of [[1.14, INK], [1, '#fff'], [0.72, b.color], [0.4, '#fff']]) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, d = r * q * (i % 2 ? 0.52 + 0.1 * hash(b.seed + i) : 0.82 + 0.5 * hash(b.seed + i * 3)); x.lineTo(Math.cos(a) * d, Math.sin(a) * d); } x.closePath(); x.fill(); }
@@ -99,12 +126,13 @@
       }
       const fade = b.kind === 'fade', r = b.r * (fade ? 1 : 0.8 + 0.7 * quick(k));
       light(x, b.x, b.y, r * 2.4, RGB[b.name], 0.7 * (1 - k));
-      if (b.name === 'dragon') { // a crown of water
+      if (b.name === 'shuriken') return true;
+      if (name === 'dragon') { // a crown of water
         x.save(); x.translate(b.x, b.y); x.globalAlpha = clamp((1 - k) * 2.5);
         for (const [n, c, q] of [[15, '#0d4da3', 1], [17, '#43b4f4', 0.82], [19, '#dcf7ff', 0.55]]) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, d = r * q * 1.25 * quick(k * 2.5 + 0.2) * (i % 2 ? 0.55 : 0.8 + 0.45 * hash(i + n)); x.lineTo(Math.cos(a) * d, Math.sin(a) * d); } x.closePath(); x.fill(); }
         x.restore(); return true;
       }
-      const img = orbPicture(b.name, this.t + b.seed, fade ? 0 : quick(k)), d = r * (fade ? 1.9 : 1.7);
+      const img = orbPicture(name, this.t + b.seed, fade ? 0 : quick(k)), d = r * (fade ? 1.9 : 1.7);
       if (img) { x.save(); x.globalAlpha = fade ? 1 - k : 1; x.drawImage(img, b.x - d, b.y - d, 2 * d, 2 * d); x.restore(); }
       return true;
     }

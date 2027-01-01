@@ -1,7 +1,8 @@
 /*
  * shadow.js: the rival's body. Before a match it copies a few seconds of you, darkens them
  * and gives them red eyes. In the fight those pictures are its body, so nothing has to cut
- * you out again. Without a copy it is a ninja made of ink, and in practice it is a log.
+ * you out again. Without a copy it is a ninja made of ink, and in practice it is a log. The
+ * other rivals come from rivals.js. Whoever it is, it holds up the sign it is making.
  *
  * `world` is what the rival's Show draws, in the same form as the camera's.
  */
@@ -18,9 +19,11 @@
     constructor() {
       this.body = makeCanvas(400, 400); this.shape = makeCanvas(96, 96); this.flat = makeCanvas(400, 400);
       this.world = { frame: this.flat.c, person: null, matte: { ready: true, area: 0.3, box: { cx: 0.5, left: 0.25, right: 0.75, top: 0.2 }, mouth: { x: 0.5, y: 0.45, head: 0.3 }, canvas: this.shape.c }, room: { drawEmpty() {} }, palms: { L: null, R: null }, eyes: null, lips: null, rings: [], places: {}, fresh: true };
-      this.ink = [drawNinja()]; this.reset(); this.frames = []; this.t = 0;
+      this.ink = [drawNinja()]; this.cast = null; this.who = NJ.rivals.by('shadow'); this.reset(); this.frames = []; this.t = 0;
     }
-    reset() { this.spots = {}; this.push = this.hurt = this.sink = 0; this.away = false; this.shown = 1; }
+    // id: one of rivals.js.
+    be(id) { this.who = NJ.rivals.by(id); this.cast = NJ.rivals.frames(id); this.raise = { L: 0, R: 0 }; this.held = {}; }
+    reset() { this.raise = { L: 0, R: 0 }; this.held = {}; this.spots = {}; this.push = this.hurt = this.sink = 0; this.away = false; this.shown = 1; }
 
     /* copying you */
     forget() { this.frames = []; this.took = 0; }
@@ -50,10 +53,10 @@
 
     // Forward and back through the copied pictures, so there is never a jump.
     get now() {
-      const all = this.copied ? this.frames : this.ink, n = all.length; if (n < 2) return all[0];
-      const rate = this.copied ? clamp(1000 * (n - 1) / Math.max(1, this.took - this.from), 3, 15) : 1, at = Math.floor(this.t * rate) % (2 * n - 2); return all[at < n ? at : 2 * n - 2 - at];
+      const all = this.cast || (this.copied ? this.frames : this.ink), n = all.length; if (n < 2) return all[0];
+      const rate = this.cast ? 5 : this.copied ? clamp(1000 * (n - 1) / Math.max(1, this.took - this.from), 3, 15) : 1, at = Math.floor(this.t * rate) % (2 * n - 2); return all[at < n ? at : 2 * n - 2 - at];
     }
-    step(dt, W, H, { log = false, down = false } = {}) {
+    step(dt, W, H, { log = false, down = false, signs = null } = {}) {
       this.t += dt; this.push = Math.max(0, this.push - dt / 0.45); this.hurt = Math.max(0, this.hurt - dt / 0.55); this.sink = clamp(this.sink + (down ? dt / 0.9 : -dt / 0.3));
       const { body, shape, flat, world, t } = this;
       if (body.w !== W || body.h !== H) { for (const c of [body, flat]) { c.c.width = c.w = W; c.c.height = c.h = H; } shape.c.width = shape.w = 96; shape.c.height = shape.h = Math.round(96 * H / W); }
@@ -67,6 +70,7 @@
       const X = v => px + (v - src.box.cx) * src.w * s, Y = v => py - (1 - v) * src.h * s;
       if (f) x.drawImage(f.c, X(0), Y(0), src.w * s, src.h * s);
       else { const c = (this.log = this.log || NJ.log()), a = 0.05 * Math.sin(t * 1.3) + this.hurt * 0.16 * Math.sin(this.hurt * 14); x.save(); x.translate(W / 2, H * 1.02); x.rotate(a); const q = 0.86 * H / 560; x.scale(q, q); x.drawImage(c, -149, -548); x.restore(); }
+      if (signs && !log) this.hands(dt, signs, W, H);
       if (this.hurt > 0.55) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(255,255,255,${(this.hurt - 0.55) * 1.7})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; }
 
       const q = shape.x; q.globalCompositeOperation = 'copy'; q.drawImage(body.c, 0, 0, shape.w, shape.h); q.globalCompositeOperation = 'source-over';
@@ -77,11 +81,32 @@
       world.person = this.away ? null : body.c;
       // Where its hands are, if somebody knows. spots: the same, in shares of the panel.
       this.spots = {}; for (const k of ['L', 'R']) {
-        const p = src.hands && src.hands[k], q = (world.places[k] = p ? { x: (X(0) + p.x * src.h * s) / H, y: (Y(0) + p.y * src.h * s) / H, size: p.size * src.h * s / H } : null);
+        const q = (world.places[k] = (this.held[k] && this.held[k].at) || null);
         this.spots[k] = q && { x: clamp(q.x * H / W, 0.1, 0.9), y: clamp(q.y, 0.15, 0.85), s: clamp(q.size, 0.08, 0.3) };
       }
     }
   }
+
+  // The hand drawings of seal-art.js as pictures, in the rival's own skin.
+  const pictures = {};
+  function handPicture(name, skin) {
+    const key = name + skin; if (pictures[key]) return pictures[key].ok ? pictures[key] : null;
+    const svg = (NJ.sealArt(name, true) || NJ.sealArt(name)).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="368" height="368"').replace('>', `><style>path,circle{fill:none;stroke-linecap:round;stroke-linejoin:round}.ink{stroke:${INK}}.ink.solid{fill:${INK}}.skin{stroke:${skin}}.skin.solid{fill:${skin}}.line{stroke:${INK};stroke-width:4}.spot{fill:${SPOTS[name] || '#ffd400'}}</style>`);
+    const img = (pictures[key] = new Image()); img.onload = () => { img.ok = true; }; img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return null;
+  }
+  const SPOTS = { dragon: '#178ee6', fire: '#f0482b', rasengan: '#1fa4ff', chidori: '#8f82ff', swap: '#49be67', wall: '#be8652', clone: '#ff8e2e', teleport: '#ffd400', sharingan: '#e83c44', gather: '#4fb9ff', cloak: '#ff6e32' };
+  // A hand comes up from below with the sign it is making, and goes down again after it.
+  Shadow.prototype.hands = function (dt, signs, W, H) {
+    const { x } = this.body, U = Math.min(W, H), pair = signs.L && signs.R;
+    for (const k of ['L', 'R']) {
+      const s = signs[k], was = this.held[k]; if (s && (!was || was.name !== s.name)) this.held[k] = { name: s.name, x: pair || (this.held[k === 'L' ? 'R' : 'L'] && this.raise[k === 'L' ? 'R' : 'L'] > 0.3) ? (k === 'L' ? 0.25 : 0.75) : k === 'L' ? 0.3 : 0.66 };
+      const up = (this.raise[k] = clamp(this.raise[k] + (s ? dt / 0.16 : -dt / 0.22))), h = this.held[k]; if (!h || up <= 0) { if (h && !s) this.held[k] = null; continue; }
+      const r = U * 0.2, img = handPicture(h.name, this.who.skin), cx = h.x * W, cy = H * 0.68 + (1 - smooth(up)) * U * 0.7; h.at = { x: cx / H, y: (cy - 0.1 * r) / H, size: r * 0.85 / H };
+      x.fillStyle = INK; x.beginPath(); x.moveTo(cx - 0.3 * r, cy + 0.55 * r); x.lineTo(cx + 0.3 * r, cy + 0.55 * r); x.lineTo(cx + 0.62 * r, H + 9); x.lineTo(cx - 0.62 * r, H + 9); x.fill();
+      x.fillStyle = this.who.sleeve; x.beginPath(); x.moveTo(cx - 0.24 * r, cy + 0.6 * r); x.lineTo(cx + 0.24 * r, cy + 0.6 * r); x.lineTo(cx + 0.55 * r, H + 9); x.lineTo(cx - 0.55 * r, H + 9); x.fill();
+      if (img) { x.save(); x.translate(cx, cy); if (k === 'L') x.scale(-1, 1); x.drawImage(img, -r, -r, 2 * r, 2 * r); x.restore(); }
+    }
+  };
 
   function redEyes(x, eyes, h) {
     for (const e of eyes) {
