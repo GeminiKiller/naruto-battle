@@ -83,6 +83,8 @@ A round lasts 60 seconds, and two rounds win the match.
 
 No hands free? Tap a card, or press 1 to 9, 0 for the fist and the space bar for a shuriken. It takes just as long as the sign. A second card goes to the other hand.
 
+On a phone the cards are small and lie on the sides of your picture. The button under the X puts them below it, where they are bigger and show their cost, or hides them.
+
 ## Your camera
 
 **Against your shadow or another ninja** the video stays on your device. Nothing is recorded or sent. The hand tracker (MediaPipe) is downloaded and runs in your browser. The copy your shadow is made of is thrown away when you close the page.

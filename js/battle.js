@@ -36,7 +36,7 @@
   const LEVELS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
 
   const KEEP = 'naruto_battle';
-  const prefs = { muted: false, level: 'easy', rival: 'shadow', known: [], taught: false, ...(() => { try { return JSON.parse(localStorage.getItem(KEEP)); } catch (e) { return null; } })() };
+  const prefs = { muted: false, level: 'easy', rival: 'shadow', cards: 'side', known: [], taught: false, ...(() => { try { return JSON.parse(localStorage.getItem(KEEP)); } catch (e) { return null; } })() };
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(prefs)); } catch (e) { /* private window */ } };
 
   /* ------------------------------------------------------------------ *
@@ -413,7 +413,7 @@
     if (mode === 'copy') return say('<b>Move a little.</b> Your shadow is copying you.', 0.2);
     if (waits()) return say(away ? '<b>Your friend looked away.</b> The fight waits.' : '<b>The line is quiet.</b> The fight waits for your friend.', 0.3);
     if (quiet > 0) return;
-    if (mode === 'intro') { const l = LESSONS[course.at]; return say(course.done ? `<b>Well done.</b> ${l.well}` : l.line + (course.t > 9 ? ` Or tap the bright ${l.pair ? 'cards' : 'card'}.` : ''), 0.2); }
+    if (mode === 'intro') { const l = LESSONS[course.at]; return say(course.done ? `<b>Well done.</b> ${l.well}` : l.line + (course.t > 9 && $('signs').offsetWidth ? ` Or tap the bright ${l.pair ? 'cards' : 'card'}.` : ''), 0.2); }
     if (mode === 'fight' && fight && fight.phase === 'fight' && (net || level === 'easy') && fight.fighters[YOU].chakra < 20 && !fight.fighters[YOU].gather) return say('<b>Low on chakra.</b> Hold up a fist to gather some.', 0.5);
     if (mode === 'learn') { const n = lesson(); return say(n === TWICE ? `<b>Now two at once:</b> one sign in each hand${touch ? ', or tap two cards' : ''}.` : n ? `<b>${howTo(n)},</b> and hold it. ${learned.size} of ${NAMES.length} learned.` : '', 0.2); }
     if (fight && fight.phase === 'fight' && camera.hands.length === 2 && camera.hands.every(h => h.pose === 'two') && !all.some(h => h.seal)) return say('<b>Touch the tips</b> for a fireball, or cross them for clones.', 0.5);
@@ -634,6 +634,10 @@
   $('fight').addEventListener('click', () => begin(goRival)); $('intro').addEventListener('click', () => begin(goIntro)); $('learn').addEventListener('click', () => begin(goLearn));
   $('help').addEventListener('click', () => { guide(); $('guide').showModal(); }); $('close').addEventListener('click', () => $('guide').close()); $('guide').addEventListener('click', e => { if (e.target === $('guide')) $('guide').close(); });
   $('sound').addEventListener('click', () => { mute(!prefs.muted); sound.unlock(); });
+  // On a phone the cards can lie on the sides of your picture, below it, or be gone.
+  const WHERE = { side: 'Cards on the sides.', below: 'Cards below.', off: 'Cards hidden.' };
+  function deal(where) { prefs.cards = WHERE[where] ? where : 'side'; document.body.dataset.cards = prefs.cards; $('cards').setAttribute('aria-label', `${WHERE[prefs.cards]} Press to change`); keep(); }
+  $('cards').addEventListener('click', () => { const all = Object.keys(WHERE); deal(all[(all.indexOf(prefs.cards) + 1) % all.length]); say(`<b>${WHERE[prefs.cards]}</b>${prefs.cards === 'off' ? ' Your hands still work.' : ''}`, 1.6); });
   $('duel').addEventListener('click', () => begin(goFriend)); $('accept').addEventListener('click', () => begin(goFriend)); $('again').addEventListener('click', askAgain);
   for (const id of ['leave', 'back']) $(id).addEventListener('click', () => { if (net || (id === 'back' && code)) part(); else home(); });
   $('copy').addEventListener('click', async () => {
@@ -653,6 +657,6 @@
   addEventListener('keyup', () => { down = false; });
   document.addEventListener('visibilitychange', () => { sound.sleep(document.hidden); last = 0; if (net) net.send({ k: 'away', on: document.hidden }); if (!document.hidden && running) { camera.wake(); letGo(); sound.charge(0); if (mode !== 'menu') awake(true); } });
 
-  choose(level); pick(prefs.rival); mute(prefs.muted); home(); layout();
+  choose(level); pick(prefs.rival); mute(prefs.muted); deal(prefs.cards); home(); layout();
   if (debug) window.debug = { camera, shadow, shows, worlds, air, sound, holds, letGo, press, tale, get fight() { return fight; }, get bot() { return bot; }, get mode() { return mode; }, get net() { return net; }, get friend() { return friend; }, get sender() { return sender; }, get size() { return size; }, set level(l) { choose(l); }, set rival(r) { pick(r); home(); }, course, punches, learned };
 })();

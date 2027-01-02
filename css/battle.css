@@ -162,8 +162,8 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 /* ------------------------------------------------------------------ *
  *  Menu: covers the arena before and after a match
  * ------------------------------------------------------------------ */
-.menu { position: absolute; inset: 0; background: var(--ink); overflow: hidden; visibility: hidden; clip-path: polygon(0 0, 0 0, -20% 100%, -20% 100%); transition: clip-path .45s cubic-bezier(.7, 0, .2, 1), visibility 0s .45s; z-index: 2; }
-[data-state="menu"] .menu, [data-state="loading"] .menu { visibility: visible; clip-path: polygon(0 0, 130% 0, 110% 100%, 0 100%); transition: clip-path .45s cubic-bezier(.7, 0, .2, 1); }
+.menu { position: absolute; inset: 0; background: var(--ink); overflow: hidden; visibility: hidden; pointer-events: none; clip-path: polygon(0 0, 0 0, -20% 100%, -20% 100%); transition: clip-path .45s cubic-bezier(.7, 0, .2, 1), visibility 0s .45s; z-index: 2; }
+[data-state="menu"] .menu, [data-state="loading"] .menu { visibility: visible; pointer-events: auto; clip-path: polygon(0 0, 130% 0, 110% 100%, 0 100%); transition: clip-path .45s cubic-bezier(.7, 0, .2, 1); }
 .menu .burst { position: absolute; inset: var(--line); background: var(--blood); }
 .menu .burst::before { content: ""; position: absolute; left: 76%; top: 44%; width: 260cqmax; height: 260cqmax; translate: -50% -50%;
   background: repeating-conic-gradient(var(--ink) 0 .5deg, transparent .5deg 4.1deg, var(--ink) 4.1deg 5deg, transparent 5deg 7.3deg, var(--ink) 7.3deg 7.6deg, transparent 7.6deg 11.25deg);
@@ -262,6 +262,36 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
   .pitch p { font-size: 13px; line-height: 1.3; } .pitch { gap: 9px; } .levels button { padding: 9px 13px; font-size: 14px; } .big { padding: 10px 20px; font-size: 16px; } .pitch .note { display: none; } .rivals { gap: 7px; } .rivals button { width: 56px; height: 52px; border-width: 3px; } .rivals span { font-size: 11px; } .menu.direct .pitch { gap: 6px; } .menu.direct .note { display: block; font-size: 12px; } .invite canvas { width: 100px; } .small { padding: 8px 14px; font-size: 14px; }
 }
 @media (min-width: 1px) and (max-width: 1180px) and (min-aspect-ratio: 1/1) { .sign .how { display: none; } }
+
+/* ------------------------------------------------------------------ *
+ *  Phones: small cards on the sides of your picture, or none at all, so that the fight
+ *  gets their room
+ * ------------------------------------------------------------------ */
+#cards { display: none; }
+[data-cards="side"] .at-below, [data-cards="below"] .at-side, [data-cards="off"] .at-side, [data-cards="off"] .at-below { display: none; }
+@media (max-aspect-ratio: 1/1) and (max-width: 640px), (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #cards { display: grid; position: absolute; right: 0; top: 52px; } [data-state="menu"] #cards, [data-state="loading"] #cards { display: none; }
+  [data-cards="off"] .signs, [data-cards="side"][data-state="menu"] .signs, [data-cards="side"][data-state="loading"] .signs { display: none; }
+  body:not([data-cards="below"]) .page { grid-template-rows: auto minmax(0, 1fr); }
+  [data-cards="side"] .arena { grid-area: 2 / 1; }
+  [data-cards="side"] .signs { grid-area: 2 / 1; position: relative; z-index: 1; pointer-events: none; display: grid; grid-auto-flow: dense; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px; padding: 0; }
+  [data-cards="side"] .beats { display: none; }
+  [data-cards="side"] .sign { pointer-events: auto; grid-column: -2; } [data-cards="side"] .attack, [data-cards="side"] .star { grid-column: 1; }
+  [data-cards="side"] .sign .art { left: 10%; right: 10%; width: auto; top: 4px; bottom: 4px; } [data-cards="side"] .sign .name { display: none; }
+  /* No number here: what you cannot pay for is dimmed. */
+  [data-cards="side"] .sign .cost { display: none; }
+  [data-cards="side"] .arrow { right: auto; left: 50%; top: auto; bottom: -12px; translate: -50% 0; rotate: 90deg; width: 18px; height: 18px; } [data-cards="side"] .arrow::before { inset: 2.500px 4px 2.500px 3px; }
+  [data-cards="side"] .sign.done::after { top: 5px; right: 6%; width: 15px; height: 8px; border-width: 0 0 4px 4px; } [data-cards="side"] .sign.done .art { opacity: .45; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  [data-cards="side"] .signs { grid-template-columns: 48px 1fr 48px; align-self: end; height: min(316px, calc(63% - 46px)); margin: 0 9px 68px; }
+  [data-cards="side"] [data-name="dragon"] { grid-row: 2; } [data-cards="side"] [data-name="fire"] { grid-row: 3; } [data-cards="side"] [data-name="rasengan"] { grid-row: 4; } [data-cards="side"] [data-name="chidori"] { grid-row: 5; } [data-cards="side"] .star { grid-row: 6; }
+  [data-cards="side"] .me .card { right: 58px; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  [data-cards="side"] .signs { grid-template-columns: 46px 46px; justify-self: start; height: min(310px, calc(100% - 20px)); margin: 10px 0 10px 11px; } [data-cards="side"] .star { grid-row: 6; }
+  [data-cards="side"] .tale, [data-cards="side"] .coach { left: 118px; } [data-cards="side"] .tale { top: 34px; } [data-cards="side"] .coach { max-width: calc(58% - 100cqh * var(--k) - 134px); } [data-cards="side"] .me .card { left: 112px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } .shout.in { animation: calm var(--secs, 1.4s) both !important; animation-duration: var(--secs, 1.4s) !important; } .card.in { animation: calm 1.35s both !important; animation-duration: 1.35s !important; clip-path: none; } }
 @keyframes calm { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 
