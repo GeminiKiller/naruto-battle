@@ -8,11 +8,49 @@
   const { TAU, INK, rnd, smooth, quick, hash, light, bolt, orbPicture, Lettering, makePuff } = NJ.effects.brush;
   const { clamp } = NJ.seals, { JUTSU } = NJ.rules;
 
-  const RGB = { fire: '255,120,40', rasengan: '60,165,255', chidori: '120,140,255', dragon: '70,170,255', shuriken: '200,214,240', blaze: '255,120,40', thunder: '150,120,255', storm: '110,130,255' };
-  const SPOT = { fire: '#ff5a1f', rasengan: '#1fa4ff', chidori: '#7b6cff', dragon: '#2f9df0', shuriken: '#8b93ad', blaze: '#ff6a1f', thunder: '#8a5cff', storm: '#5d7dff' };
-  const SIZE = { fire: 0.2, rasengan: 0.13, chidori: 0.15, dragon: 0.2, shuriken: 0.05, blaze: 0.27, thunder: 0.28, storm: 0.24 }; // radius as a share of the short side
-  const BEAST = { dragon: 1, thunder: 1 }, LIKE = { blaze: 'fire', storm: 'rasengan' }; // how each one flies, and what it breaks up into
+  const RGB = { fire: '255,120,40', rasengan: '60,165,255', chidori: '120,140,255', dragon: '70,170,255', shuriken: '200,214,240', blaze: '255,120,40', thunder: '150,120,255', storm: '110,130,255', twin: '60,165,255', gale: '120,230,240', black: '150,70,255', oil: '255,190,60' };
+  const SPOT = { fire: '#ff5a1f', rasengan: '#1fa4ff', chidori: '#7b6cff', dragon: '#2f9df0', shuriken: '#8b93ad', blaze: '#ff6a1f', thunder: '#8a5cff', storm: '#5d7dff', twin: '#1fa4ff', gale: '#19b8c4', black: '#8f3bff', oil: '#ffae1f' };
+  const SIZE = { fire: 0.2, rasengan: 0.13, chidori: 0.15, dragon: 0.2, shuriken: 0.05, blaze: 0.27, thunder: 0.28, storm: 0.24, twin: 0.27, gale: 0.26, black: 0.25, oil: 0.29 }; // radius as a share of the short side
+  const BEAST = { dragon: 1, thunder: 1 }, LIKE = { blaze: 'fire', storm: 'rasengan', twin: 'rasengan', gale: 'rasengan', black: 'black', oil: 'fire' }; // how each one flies, and what it breaks up into
   const mix = (a, b, k) => a + (b - a) * k;
+
+  // A Rasengan anywhere, with a deep blue heart so that it stands out on a bright room.
+  function orb(x, px, py, d, t) {
+    const g = x.createRadialGradient(px, py, 0, px, py, d * 0.62), img = orbPicture('rasengan', t); g.addColorStop(0, 'rgba(18,92,220,.9)'); g.addColorStop(0.8, 'rgba(14,74,205,.75)'); g.addColorStop(1, 'rgba(14,74,205,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, d * 0.62, 0, TAU); x.fill(); if (img) x.drawImage(img, px - d, py - d, 2 * d, 2 * d);
+  }
+  // How the younger power combos look. r: size, a: where they fly to, t: time.
+  const MADE = {
+    // Two that chase each other, and a ribbon of light from one to the other.
+    twin(x, at, a, r, t) {
+      const q = t * 8, o = [0, Math.PI].map(s => [at.x + Math.cos(q + s) * r * 0.72, at.y + Math.sin(q + s) * r * 0.72]);
+      x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; for (let i = 0; i < 6; i++) { x.strokeStyle = `rgba(120,205,255,${0.75 - i * 0.1})`; x.lineWidth = r * (0.16 - i * 0.02); for (const s of [0, Math.PI]) { x.beginPath(); x.arc(at.x, at.y, r * (0.72 + i * 0.12), q + s - 1.5 - i * 0.12, q + s - 0.2); x.stroke(); } } x.restore();
+      for (const [px, py] of o) orb(x, px, py, r * 1.12, t * 1.3);
+    },
+    // Three crescent blades of wind around a small, hard core.
+    gale(x, at, a, r, t) {
+      x.save(); x.translate(at.x, at.y); x.scale(1, 0.92); x.rotate(t * 15); x.lineJoin = 'round';
+      for (let i = 0; i < 3; i++) {
+        x.rotate(TAU / 3); const blade = k => { x.beginPath(); x.moveTo(r * 0.3, -r * 0.34 * k); x.bezierCurveTo(r * 0.8, -r * 1.15 * k, r * 1.75, -r * 1.1 * k, r * 2.05, -r * 0.1); x.bezierCurveTo(r * 1.6, -r * 0.52, r * 0.95, -r * 0.4, r * 0.42, r * 0.22 * k); x.closePath(); };
+        x.fillStyle = '#eafdff'; x.strokeStyle = INK; x.lineWidth = r * 0.11; blade(1); x.stroke(); x.fill(); x.fillStyle = 'rgba(70,205,220,.75)'; x.beginPath(); x.moveTo(r * 0.5, 0); x.quadraticCurveTo(r * 1.1, -r * 0.5, r * 2, -r * 0.12); x.quadraticCurveTo(r * 1.15, -r * 0.72, r * 0.45, -r * 0.2); x.fill();
+      }
+      x.restore(); x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(190,250,255,.5)'; x.lineWidth = r * 0.05; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(at.x, at.y, r * (1.5 + i * 0.3), r * (1.4 + i * 0.3), 0, t * 11 + i * 2, t * 11 + i * 2 + 1.3); x.stroke(); } x.restore();
+      orb(x, at.x, at.y, r * 1.05, t * 2);
+    },
+    black(x, at, a, r, t) {
+      x.save(); x.translate(at.x, at.y); x.rotate(a + Math.PI / 2); // its flames blow back
+      for (let j = 3; j > 0; j--) for (const s of [-0.5, 0.5, 0]) { x.save(); x.translate(s * r * (1.5 - j * 0.25), r * (0.4 + j * 0.75)); x.rotate(Math.PI + s * 0.5); NJ.blackFlame(x, 0, r * 0.3, r * (0.9 - j * 0.14), r * 1.3, t, j * 3 + s); x.restore(); }
+      for (let i = 0; i < 9; i++) { x.save(); x.rotate((i - 4) * 0.52 + Math.PI); NJ.blackFlame(x, 0, -r * 0.42, r * 0.75, r * 1.05, t * 1.4, i); x.restore(); }
+      for (const [q, c] of [[0.96, '#8f3bff'], [0.88, '#0d0716'], [0.36, '#5b1fb8'], [0.2, '#e3c9ff']]) { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r * q * (1 + 0.03 * Math.sin(t * 20)), 0, TAU); x.fill(); }
+      x.restore();
+    },
+    // Fire fed with toad oil: a big golden blaze full of burning drops.
+    oil(x, at, a, r, t) {
+      const img = orbPicture('fire', t), d = r * 2.9; x.save(); x.translate(at.x, at.y); x.rotate(a); if (img) for (const [q, k] of [[-0.28, 0.9], [0.28, 0.9], [0, 1.1]]) { x.save(); x.rotate(q + 0.08 * Math.sin(t * 9 + q * 9)); x.drawImage(img, -d * 1.4 * k, -d * k, 2 * d * k, 2 * d * k); x.restore(); }
+      x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,214,90,.5)'; x.beginPath(); x.arc(0, 0, r * 0.7, 0, TAU); x.fill(); x.restore();
+      for (let i = 0; i < 7; i++) { const q = t * (3 + i % 3) + i * 0.9, s = r * (0.7 + 0.5 * hash(i)), px = at.x + Math.cos(q) * s, py = at.y + Math.sin(q) * s * 0.8, b = r * (0.1 + 0.08 * hash(i + 9)); for (const [k, c] of [[1.45, INK], [1, '#ffc928'], [0.45, '#fff6c9']]) { x.fillStyle = c; x.beginPath(); x.arc(px - (k < 1 ? b * 0.25 : 0), py - (k < 1 ? b * 0.25 : 0), b * k, 0, TAU); x.fill(); } }
+    }
+  };
 
   class Air {
     constructor(canvas, sound, calm) { Object.assign(this, { canvas, sound, calm }); this.x = canvas.getContext('2d'); this.puffs = [3, 21].map(n => makePuff(n, ['#8f97b5', '#c3c9dd', '#eceff7', '#ffffff'])); this.W = this.H = this.U = 100; this.reset(); }
@@ -77,9 +115,10 @@
       x.rotate(this.calm ? 0.4 : this.t * 26 + f.seed); for (const [k, c] of [[1.5, INK], [1.14, '#c9d0e2'], [0.62, '#8b93ad']]) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU, d = r * k * (i % 2 ? 0.36 : 1); x.lineTo(Math.cos(q) * d, Math.sin(q) * d); } x.closePath(); x.fill(); }
       x.fillStyle = INK; x.beginPath(); x.arc(0, 0, r * 0.2, 0, TAU); x.fill(); x.restore();
     }
-    // Two jutsu in one: a Rasengan wrapped in fire, or in lightning.
+    // Two jutsu in one.
     combo(f, at, a, r, dt) {
       const { x, U } = this, { name } = f, t = this.calm ? 0.4 : this.t + f.seed; light(x, at.x, at.y, r * 3.4, RGB[name], 0.6);
+      if (MADE[name]) { MADE[name].call(this, x, at, a, r, t, f); for (let i = 0; i < dt * 90; i++) this.spark(at.x + rnd(-0.6, 0.6) * r, at.y + rnd(-0.6, 0.6) * r, a + Math.PI + rnd(-0.8, 0.8), rnd(0.3, 1.2) * U, name); return; }
       if (name === 'blaze') { const img = orbPicture('fire', t), d = r * 2.5; x.save(); x.translate(at.x, at.y); for (const q of [0, 2.1, 4.2]) { x.save(); x.rotate(q + t * 3.4); if (img) x.drawImage(img, -d * 1.25, -d, 2 * d, 2 * d); x.restore(); } x.restore(); }
       const core = orbPicture('rasengan', t * 1.3), d = r * (name === 'blaze' ? 1.25 : 1.9), g = x.createRadialGradient(at.x, at.y, 0, at.x, at.y, d * 0.62); g.addColorStop(0, 'rgba(18,92,220,.9)'); g.addColorStop(0.8, 'rgba(14,74,205,.75)'); g.addColorStop(1, 'rgba(14,74,205,0)'); x.fillStyle = g; x.beginPath(); x.arc(at.x, at.y, d * 0.62, 0, TAU); x.fill();
       if (core) x.drawImage(core, at.x - d, at.y - d, 2 * d, 2 * d);
@@ -87,8 +126,8 @@
       for (let i = 0; i < dt * 90; i++) this.spark(at.x + rnd(-0.6, 0.6) * r, at.y + rnd(-0.6, 0.6) * r, a + Math.PI + rnd(-0.8, 0.8), rnd(0.3, 1.2) * U, name === 'blaze' ? 'fire' : 'chidori');
     }
     spark(px, py, a, v, name) {
-      name = { blaze: 'fire', thunder: 'chidori', storm: 'chidori' }[name] || name;
-      const c = name === 'shuriken' ? '#fff' : name === 'fire' ? (Math.random() < 0.5 ? '#ffd27a' : '#ff6a2a') : name === 'chidori' ? '#c4ccff' : name === 'gold' ? '#ffd84a' : '#9fdcff';
+      name = { blaze: 'fire', thunder: 'chidori', storm: 'chidori', oil: Math.random() < 0.5 ? 'gold' : 'fire' }[name] || name;
+      const c = name === 'shuriken' ? '#fff' : name === 'fire' ? (Math.random() < 0.5 ? '#ffd27a' : '#ff6a2a') : name === 'chidori' ? '#c4ccff' : name === 'gold' ? '#ffd84a' : name === 'black' ? (Math.random() < 0.5 ? '#a45bff' : '#e3c9ff') : name === 'gale' ? '#e9feff' : '#9fdcff';
       this.sparks.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: this.U * (name === 'dragon' ? 2.2 : 0.6), t: 0, life: rnd(0.25, 0.7), w: this.U * rnd(0.002, 0.007), c });
     }
     // The water dragon: its head at the shot, its body along the way it came.
@@ -105,7 +144,7 @@
     finish(id, how) {
       const f = this.flying.get(id); if (!f) return null; this.flying.delete(id);
       const at = f.at || { ...f.from, r: this.U * SIZE[f.name] };
-      if (how === 'dodge') { this.bursts.push({ kind: 'fade', name: f.name, x: at.x, y: at.y, r: at.r, t: 0, life: 0.25, seed: f.seed }); return at; }
+      if (how === 'dodge' || how === 'swallow') { this.bursts.push({ kind: 'fade', name: f.name, x: at.x, y: at.y, r: at.r, t: 0, life: 0.25, seed: f.seed }); return at; }
       if (f.name === 'shuriken') { for (let i = 0; i < 9; i++) this.spark(at.x, at.y, rnd(0, TAU), rnd(0.3, 0.9) * this.U, f.name); return at; }
       if (JUTSU[f.name].of && how !== 'fuse') this.star(at.x, at.y, this.U * 0.6, SPOT[f.name], 0.5);
       this.bursts.push({ kind: 'blast', name: f.name, x: at.x, y: at.y, r: at.r * (how === 'hit' ? 2 : 1.5), t: 0, life: 0.5, seed: f.seed });
@@ -127,6 +166,7 @@
       const fade = b.kind === 'fade', r = b.r * (fade ? 1 : 0.8 + 0.7 * quick(k));
       light(x, b.x, b.y, r * 2.4, RGB[b.name], 0.7 * (1 - k));
       if (b.name === 'shuriken') return true;
+      if (name === 'black') { x.save(); x.translate(b.x, b.y); x.globalAlpha = clamp((1 - k) * 2.5); for (let i = 0; i < 11; i++) { x.rotate(TAU / 11); NJ.blackFlame(x, 0, -r * 0.35 * quick(k), r * 0.5, r * (fade ? 0.8 : 1.3), this.t, i); } x.restore(); return true; }
       if (name === 'dragon') { // a crown of water
         x.save(); x.translate(b.x, b.y); x.globalAlpha = clamp((1 - k) * 2.5);
         for (const [n, c, q] of [[15, '#0d4da3', 1], [17, '#43b4f4', 0.82], [19, '#dcf7ff', 0.55]]) { x.fillStyle = c; x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, d = r * q * 1.25 * quick(k * 2.5 + 0.2) * (i % 2 ? 0.55 : 0.8 + 0.45 * hash(i + n)); x.lineTo(Math.cos(a) * d, Math.sin(a) * d); } x.closePath(); x.fill(); }

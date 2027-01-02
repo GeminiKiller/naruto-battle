@@ -58,6 +58,7 @@
     else if (only([i, k], [m, r], 0.16)) pose = 'horns';
     else if (only([i, m], [r, k], 0.12)) pose = 'two';
     else if (only([i], [m, r, k], 0.16)) pose = 'one';
+    else if (k > 1.08 && k - Math.max(i, m, r) > 0.15 && dist(p[4], p[10]) > 0.55 * size && dist(p[4], p[17]) > 0.75 * size && dist(p[4], p[20]) > 1.2 * size) pose = 'call'; // thumb and little finger stick out, far apart
     else if (only([k], [i, m, r], 0.3) && lean < 35) pose = 'horns'; // the tracker often drops the index finger
     else if (Math.max(i, m, r, k) < 1.12 && thumbUp(p, size)) pose = 'thumb';
     else if (Math.max(i, m, r, k) < 1.12 && thumbDown(p, size)) pose = 'down';
@@ -202,6 +203,7 @@
     if (h.pose === 'one') return pointsUp(h) && h.facing > 0.3 ? 'fire' : null; // edge-on, it is a finger on the lips
     if (h.pose === 'three') return pointsUp(h) ? 'dragon' : null;
     if (h.pose === 'ring') return h.lean < 70 ? 'sharingan' : null;
+    if (h.pose === 'call') return h.lean < 100 ? 'toad' : null;
     if (h.pose === 'thumb') return 'swap';
     if (h.pose === 'down') return 'wall';
     if (h.pose === 'fist') return h.facing > 0.4 && h.lean < 45 ? 'gather' : null;

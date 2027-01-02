@@ -14,7 +14,7 @@
   const NJ = (root.NJ = root.NJ || {});
   const { Fight, JUTSU, income } = NJ.rules;
 
-  const TIMERS = ['guards', 'swap', 'gone', 'behind', 'eyes', 'cloak', 'wall'], PHASES = ['ready', 'fight', 'pause', 'done'];
+  const TIMERS = ['guards', 'swap', 'gone', 'behind', 'eyes', 'cloak', 'wall', 'toad', 'burn'], PHASES = ['ready', 'fight', 'pause', 'done'];
   const num = (v, lo, hi, or = lo) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
   const jutsu = n => typeof n === 'string' && Object.prototype.hasOwnProperty.call(JUTSU, n), attack = n => jutsu(n) && !!JUTSU[n].hurt, signed = n => jutsu(n) && !JUTSU[n].of && n !== 'shuriken';
   const short = v => Math.round(v * 1000) / 1000;
@@ -43,18 +43,19 @@
     fight: () => ({}),
     cast: e => (jutsu(e.name) ? { name: e.name, hand: other(e.hand), ...(attack(e.name) ? { id: num(e.id, 0, 1e9), behind: !!e.behind } : {}) } : null),
     refused: e => (jutsu(e.name) && ['wait', 'chakra', 'health'].includes(e.why) ? { name: e.name, why: e.why } : null),
-    ends: e => (['swap', 'gone', 'behind', 'eyes', 'cloak', 'wall'].includes(e.what) ? { what: e.what } : null),
-    fuse: e => (attack(e.name) && JUTSU[e.name].of && Array.isArray(e.ids) ? { name: e.name, id: num(e.id, 0, 1e9), ids: [num(e.ids[0], 0, 1e9), num(e.ids[1], 0, 1e9)] } : null),
+    ends: e => (TIMERS.includes(e.what) ? { what: e.what } : null),
+    fuse: e => (attack(e.name) && JUTSU[e.name].of && Array.isArray(e.ids) ? { name: e.name, id: num(e.id, 0, 1e9), ids: e.ids.slice(0, 2).map(i => num(i, 0, 1e9)) } : null),
+    swallow: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), back: num(e.back, 0, 1e9) } : null),
     beats: e => (attack(e.name) && attack(e.other) ? { name: e.name, other: e.other, id: num(e.id, 0, 1e9), lost: num(e.lost, 0, 1e9) } : null),
     clash: e => (Array.isArray(e.ids) && Array.isArray(e.names) && e.names.length === 2 && e.names.every(attack) ? { ids: [num(e.ids[0], 0, 1e9), num(e.ids[1], 0, 1e9)], names: [...e.names] } : null),
     dodge: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), behind: !!e.behind, how: e.how === 'swap' ? 'swap' : 'teleport' } : null),
     block: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), behind: !!e.behind } : null),
     guard: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), left: num(e.left, 0, 2) } : null),
-    hit: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), hurt: num(e.hurt, 0, 100), strong: !!e.strong, behind: !!e.behind, broke: !!e.broke, open: !!e.open } : null),
+    hit: e => (attack(e.name) ? { name: e.name, id: num(e.id, 0, 1e9), hurt: num(e.hurt, 0, 100), strong: !!e.strong, behind: !!e.behind, broke: ['wall', 'toad'].includes(e.broke) ? e.broke : '', open: !!e.open } : null),
     round: e => ({ winner: swap(e.winner), why: e.why === 'out' ? 'out' : 'time', wins: wins(e.wins) }),
     match: e => ({ winner: swap(e.winner), wins: wins(e.wins) })
   };
-  const SIDED = ['cast', 'fuse', 'refused', 'ends', 'beats', 'dodge', 'block', 'guard', 'hit'];
+  const SIDED = ['cast', 'fuse', 'refused', 'ends', 'beats', 'dodge', 'block', 'guard', 'swallow', 'hit'];
   function event(e) {
     if (!e || typeof e.type !== 'string' || !Object.prototype.hasOwnProperty.call(EVENTS, e.type)) return null;
     const more = EVENTS[e.type](e), who = swap(e.who); if (!more || (SIDED.includes(e.type) && who === null)) return null;

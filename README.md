@@ -60,15 +60,19 @@ Each one beats the next, and the last one beats the first. When two attacks meet
 
 Each hand can make a sign of its own, and both jutsu start together: two attacks, or an attack from behind your wall. For a fireball with one hand, raise your index finger.
 
-Three pairs become one big attack. It goes through every single attack, and a wall only takes half of it, so dodge. Two power combos cancel out.
+Seven pairs become one big attack. It goes through every single attack, and a wall or a toad only takes half of it, so dodge. Two power combos cancel out. A trick that goes into a combo is used up.
 
-| Power combo | One hand | The other hand |
-| --- | --- | --- |
-| Blazing Rasengan | Open palm | One finger up |
-| Thunder dragon | Index and little finger up | Three fingers up |
-| Storm Rasengan | Open palm | Index and little finger up |
+| Power combo | One hand | The other hand | What it does |
+| --- | --- | --- | --- |
+| Twin Rasengan | Open palm | Open palm | The easiest one |
+| Storm Rasengan | Open palm | Index and little finger up | Cheap and quick |
+| Blazing Rasengan | Open palm | One finger up | Hits hard |
+| Wind star | Open palm | Two fingers, sideways | Cuts straight through a wall |
+| Black fire | One finger up | Thumb and index make a ring | Goes on burning for five seconds |
+| Toad fire | One finger up | Thumb and little finger out | The toad adds its oil to your fire |
+| Thunder dragon | Index and little finger up | Three fingers up | The hardest hit of all |
 
-## The six tricks
+## The seven tricks
 
 | Trick | Sign | What it does |
 | --- | --- | --- |
@@ -77,11 +81,12 @@ Three pairs become one big attack. It goes through every single attack, and a wa
 | Shadow clone | Cross two fingers of each hand (phone: two fingers, sideways) | Your clones take the next two hits from the front. A dragon takes both at once |
 | Teleport | Two fingers up | You are behind your rival, and only a dodge can stop your next attack |
 | Sharingan | Thumb and index make a ring | You see the rival's next sign, and its attacks are slower |
+| Toad | Thumb and little finger out | It swallows the next attack from the front and spits it back. It waits for three seconds |
 | Nine tails | Hold up a fist | You hit harder and get hurt less. Only when your health is low, once a round. After that, a fist gathers chakra again |
 
 A round lasts 60 seconds, and two rounds win the match.
 
-No hands free? Tap a card, or press 1 to 9, 0 for the fist and the space bar for a shuriken. It takes just as long as the sign. A second card goes to the other hand.
+No hands free? Tap a card, or press 1 to 9, 0 for the fist, T for the toad and the space bar for a shuriken. It takes just as long as the sign. A second card goes to the other hand, and two taps on Rasengan make the twin.
 
 On a phone the cards are small and lie on the sides of your picture. The button under the X puts them below it, where they are bigger and show their cost, or hides them.
 

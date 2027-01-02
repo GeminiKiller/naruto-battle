@@ -191,6 +191,16 @@
       S.drum(kit, t + 0.24, { level, pitch: 40 }); for (let i = 0; i < 7; i++) S.knock(kit, t + 0.03 + i * rnd(0.04, 0.08), { level: 0.22 * level, pitch: rnd(0.35, 0.8) });
     },
 
+    // A toad: two rattling syllables out of a wide mouth.
+    croak(kit, t, { level = 1, pitch = 1 } = {}) {
+      for (const [at, f, dur] of [[0, 96, 0.15], [0.19, 76, 0.3]]) {
+        const s = t + at, torn = gain(kit, 0.5), mouth = filter(kit, 'bandpass', 400 * pitch, 1.6), g = gain(kit), rattle = tone(kit, s, dur + 0.05, 'square', 36), depth = gain(kit, 0.5);
+        chain(rattle, depth, torn.gain); chain(tone(kit, s, dur + 0.05, 'sawtooth', f * pitch), torn); chain(tone(kit, s, dur + 0.05, 'square', f * 1.5 * pitch), gain(kit, 0.5), torn);
+        mouth.frequency.setValueAtTime(380 * pitch, s); mouth.frequency.exponentialRampToValueAtTime(1050 * pitch, s + dur * 0.5); mouth.frequency.exponentialRampToValueAtTime(420 * pitch, s + dur);
+        chain(torn, mouth, g, kit.dry); hit(g.gain, s, 1.5 * level, 0.02, dur);
+      }
+    },
+
     // A blow that lands: a low thud with a crack on top.
     hit(kit, t, { level = 1, side = 0 } = {}) {
       S.drum(kit, t, { level: level, pitch: 58 });

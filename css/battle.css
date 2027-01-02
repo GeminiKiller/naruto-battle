@@ -122,7 +122,7 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 /* ------------------------------------------------------------------ *
  *  The signs
  * ------------------------------------------------------------------ */
-.signs { display: grid; grid-template-columns: repeat(4, 1.12fr) .96fr 10px repeat(6, 1fr); gap: 8px; height: clamp(104px, 17vh, 150px); }
+.signs { display: grid; grid-template-columns: repeat(4, 1.12fr) .96fr 10px repeat(7, 1fr); gap: 8px; height: clamp(104px, 17vh, 150px); }
 .sign { position: relative; padding: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border: 0; background: none; --cut: polygon(9% 0, 100% 0, 91% 100%, 0 100%); min-width: 0; }
 .sign::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: var(--cut); }
 /* Each attack beats the next one, and the last one the first. */
@@ -214,7 +214,7 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
   .who { font-size: 14px; }
   .pips i { width: 12px; height: 12px; border-width: 2.5px; }
   .marks { position: absolute; top: calc(100% + 14px); z-index: 2; justify-self: start; }
-  .foe .marks { right: auto; left: 0; justify-self: auto; }
+  .foe .marks { left: auto; right: 0; top: calc(100% + 120px); flex-direction: column; align-items: end; gap: 3px; }
   .you .marks { display: none; }
   .clock { height: 48px; } .clock b { font-size: 25px; }
   .rival { --d: calc(100cqw * var(--k)); left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 37%; --cut: polygon(0 0, 100% 0, 100% calc(100% - var(--d)), 0 100%); }
@@ -226,7 +226,7 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
   .shout b { font-size: min(17cqw, 14cqh); -webkit-text-stroke: 2.2cqw var(--ink); }
   .signs { grid-template-columns: repeat(60, 1fr); grid-template-rows: 74px 62px; gap: 5px 0; height: auto; padding: 0 6px; }
   .beats { display: none; }
-  .sign { grid-column: span 10; } .attack { grid-column: span 12; } .star { grid-column: span 12; } .arrow { right: -12px; width: 22px; height: 22px; top: 40%; }
+  .sign { grid-column: span 10; } [data-name=gather], [data-name=cloak] { grid-area: 1 / 51 / auto / span 10; } .arrow { right: -12px; width: 22px; height: 22px; top: 40%; }
   .tale { left: 8px; top: 8px; right: 118px; gap: 4px; } .tale p { font-size: 13px; padding: 2px 9px 2px 6px; gap: 6px; border-left-width: 7px; } .tale .art { width: 26px; height: 26px; }
   .sign .how { display: none; }
   .sign .art { left: 5%; top: 4px; width: 52%; bottom: 18px; } .sign .name { left: 0; right: 6%; bottom: 5px; text-align: center; font-size: min(12px, 13.500cqw); } .sign .cost { right: 9%; left: auto; bottom: auto; top: 14px; font-size: 13px; } .sign .cost::before { width: 6px; height: 9px; margin-right: 3px; } .sign .cost.free::before, .trick .cost::before { display: none; }
@@ -275,8 +275,8 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
   body:not([data-cards="below"]) .page { grid-template-rows: auto minmax(0, 1fr); }
   [data-cards="side"] .arena { grid-area: 2 / 1; }
   [data-cards="side"] .signs { grid-area: 2 / 1; position: relative; z-index: 1; pointer-events: none; display: grid; grid-auto-flow: dense; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px; padding: 0; }
-  [data-cards="side"] .beats { display: none; }
-  [data-cards="side"] .sign { pointer-events: auto; grid-column: -2; } [data-cards="side"] .attack, [data-cards="side"] .star { grid-column: 1; }
+  [data-cards="side"] .beats { display: none; } [data-cards="side"] :is([data-name=gather], [data-name=cloak]) { grid-row: 6; }
+  [data-cards="side"] .sign { pointer-events: auto; grid-column: -2; } [data-cards="side"] :is(.attack, .star, [data-name=gather], [data-name=cloak]) { grid-column: 1; }
   [data-cards="side"] .sign .art { left: 10%; right: 10%; width: auto; top: 4px; bottom: 4px; } [data-cards="side"] .sign .name { display: none; }
   /* No number here: what you cannot pay for is dimmed. */
   [data-cards="side"] .sign .cost { display: none; }
@@ -285,11 +285,10 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 640px) {
   [data-cards="side"] .signs { grid-template-columns: 48px 1fr 48px; align-self: end; height: min(316px, calc(63% - 46px)); margin: 0 9px 68px; }
-  [data-cards="side"] [data-name="dragon"] { grid-row: 2; } [data-cards="side"] [data-name="fire"] { grid-row: 3; } [data-cards="side"] [data-name="rasengan"] { grid-row: 4; } [data-cards="side"] [data-name="chidori"] { grid-row: 5; } [data-cards="side"] .star { grid-row: 6; }
   [data-cards="side"] .me .card { right: 58px; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  [data-cards="side"] .signs { grid-template-columns: 46px 46px; justify-self: start; height: min(310px, calc(100% - 20px)); margin: 10px 0 10px 11px; } [data-cards="side"] .star { grid-row: 6; }
+  [data-cards="side"] .signs { grid-template-columns: 46px 46px; justify-self: start; height: min(310px, calc(100% - 20px)); margin: 10px 0 10px 11px; }
   [data-cards="side"] .tale, [data-cards="side"] .coach { left: 118px; } [data-cards="side"] .tale { top: 34px; } [data-cards="side"] .coach { max-width: calc(58% - 100cqh * var(--k) - 134px); } [data-cards="side"] .me .card { left: 112px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } .shout.in { animation: calm var(--secs, 1.4s) both !important; animation-duration: var(--secs, 1.4s) !important; } .card.in { animation: calm 1.35s both !important; animation-duration: 1.35s !important; clip-path: none; } }
@@ -308,7 +307,7 @@ button { font: 800 14px/1 var(--read); color: inherit; cursor: pointer; touch-ac
 .ring div { flex: 1 1 0; min-width: 0; text-align: center; } .ring .art { display: block; height: clamp(54px, 11vw, 92px); margin-bottom: 6px; } .ring b, .ring small { display: block; overflow-wrap: anywhere; } .ring b { font-size: clamp(12px, 2.4vw, 16px); }
 .guide small { font-size: 13px; color: var(--mute); }
 .ring i { flex: none; margin-top: clamp(14px, 3.4vw, 32px); font: 800 clamp(10px, 1.7vw, 13px)/1 var(--read); background: var(--glow); padding: 7px 14px 7px 8px; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
-.combos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 22px; margin: 12px 0; } .combos div { display: grid; grid-template: "a i b" 72px "n n n" auto / 72px 18px 72px; align-items: center; justify-content: start; column-gap: 6px; } .combos .art { height: 72px; } .combos i { font: 800 24px/1 var(--read); text-align: center; } .combos b { grid-area: n; }
+.combos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 22px; margin: 12px 0; } .combos div { display: grid; grid-template: "a i b" 72px "n n n" auto "d d d" auto / 72px 18px 72px; align-items: center; justify-content: start; column-gap: 6px; } .combos .art { height: 72px; } .combos i { font: 800 24px/1 var(--read); text-align: center; } .combos b { grid-area: n; } .combos small { grid-area: d; font-size: 14px; width: max-content; max-width: 250px; }
 .saves { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px 26px; margin-top: 10px; }
 .saves > div { display: grid; grid-template-columns: 66px 1fr; gap: 14px; align-items: center; } .saves .art { height: 66px; } .saves .art svg { width: 100%; height: 100%; } .saves b { margin-right: 8px; } .saves p { font-size: 15px; line-height: 1.35; margin-top: 2px; }
 /* On a phone the four attacks stand in a real circle. */

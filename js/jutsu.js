@@ -481,7 +481,80 @@
     end(show) { show.sound.stop('gather', 0.25); }
   }
 
+  /* ------------------------------------------------------------------ *
+   *  The toad: sits down beside you, swallows an attack and spits it back
+   * ------------------------------------------------------------------ */
+  const MOSS = '#5fa83f', LEAF = '#3f7d2e', CREAM = '#f6e9b8', SCARF = '#e5282f', THROAT = 128; // how high its mouth is
+
+  // Feet at (0, 0), about 300 wide and 240 high. open, puff: 0 to 1.
+  function drawToad(x, t, open, puff) {
+    const fill = (path, color, w = 7) => { x.beginPath(); path(); x.fillStyle = color; x.fill(); if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke(); } }, oval = (cx, cy, rx, ry, q = 0) => () => x.ellipse(cx, cy, rx, ry, q, 0, TAU), both = draw => { for (const s of [-1, 1]) { x.save(); x.scale(s, 1); draw(s); x.restore(); } };
+    x.lineJoin = x.lineCap = 'round';
+    both(() => { fill(oval(116, -46, 44, 50, 0.35), LEAF); fill(oval(122, -12, 46, 14), MOSS); });
+    fill(() => { x.moveTo(-100, -5); x.bezierCurveTo(-146, -70, -112, -150, 0, -150); x.bezierCurveTo(112, -150, 146, -70, 100, -5); x.closePath(); }, MOSS);
+    fill(oval(0, -46, 70, 44), CREAM, 5); x.lineWidth = 4; for (const y of [-52, -30]) { x.beginPath(); x.moveTo(-44, y); x.quadraticCurveTo(0, y + 12, 44, y); x.stroke(); }
+    both(() => { fill(() => { x.moveTo(96, -74); x.quadraticCurveTo(112, -34, 90, -8); x.lineTo(46, -8); x.quadraticCurveTo(70, -30, 66, -72); x.closePath(); }, MOSS); x.lineWidth = 4; for (const q of [60, 75]) { x.beginPath(); x.moveTo(q, -9); x.lineTo(q + 2, -19); x.stroke(); } });
+    // A red scarf with two loose ends.
+    const wave = Math.sin(t * 6) * 7; for (const [dx, dy] of [[58, 26], [44, 48]]) fill(() => { x.moveTo(74, -98); x.quadraticCurveTo(100, -100 + dy * 0.3, 92 + dx, -92 + dy + wave); x.lineTo(74 + dx, -72 + dy + wave); x.quadraticCurveTo(86, -76 + dy * 0.3, 66, -80); x.closePath(); }, SCARF, 5);
+    fill(() => { x.moveTo(-106, -122); x.quadraticCurveTo(0, -62, 106, -122); x.lineTo(100, -88); x.quadraticCurveTo(0, -36, -100, -88); x.closePath(); }, SCARF, 6);
+    const wide = 120 + 26 * puff; fill(oval(0, -150, wide, 58 + 10 * puff), MOSS);
+    x.fillStyle = LEAF; for (const [px, py, r] of [[-24, -194, 9], [4, -184, 6], [26, -196, 8], [-96, -160, 8], [98, -164, 7]]) { x.beginPath(); x.ellipse(px, py, r * 1.3, r, 0, 0, TAU); x.fill(); }
+    both(s => {
+      fill(oval(66, -204, 34, 32), MOSS); fill(oval(66, -207, 24, 22), '#ffc928', 5); x.fillStyle = INK; x.beginPath(); x.ellipse(64, -206, 13, 5.5, 0, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(66 + 8 * s, -215, 4.5, 0, TAU); x.fill();
+      x.strokeStyle = INK; x.lineWidth = 9; x.beginPath(); x.moveTo(40, -215); x.lineTo(92, -229); x.stroke(); // it means business
+      x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.ellipse(wide * 0.78, -150, 15 + 10 * puff, 11 + 9 * puff, 0, 0, TAU); x.fill(); x.fillStyle = INK; x.beginPath(); x.ellipse(11, -172, 3.5, 2.5, 0, 0, TAU); x.fill();
+    });
+    if (open > 0.06) { fill(oval(0, -THROAT - 6 * open, 78 + 8 * open, 4 + 44 * open), '#4a0f1e'); x.save(); x.beginPath(); x.ellipse(0, -THROAT - 6 * open, 74 + 8 * open, 1 + 42 * open, 0, 0, TAU); x.clip(); fill(oval(0, -THROAT + 30 * open, 48, 22 * open), '#ff8496', 4); x.restore(); }
+    else { x.strokeStyle = INK; x.lineWidth = 7; x.beginPath(); x.moveTo(-90, -142); x.quadraticCurveTo(0, -106, 90, -142); x.stroke(); }
+  }
+
+  class Toad {
+    constructor(show, w) {
+      this.t = this.out = this.open = this.puff = this.full = this.id = 0; this.hold = 0.4; this.going = this.wide = false; this.rgb = null;
+      const room = show.W > show.H * 1.15 ? 0.24 : 0.3; this.x = (w.matte.box ? w.matte.box.cx : 0.5) > 0.5 ? room : 1 - room; // where you are not
+      this.smoke(show, 0.44); show.sound.play('poof'); show.sound.play('croak', {}, 0.14); show.shake(0.5); show.say('ゲコッ', this.x, 0.3, 0.12, '#8ed15a', { life: 0.9, wait: 0.12 });
+    }
+    get plain() { return true; }
+    get left() { return this.going ? 0 : 1; }
+    size(show) { return 0.64 * show.U / 240; }
+    smoke(show, r) { show.poof(show.W * this.x, show.H * show.floor - 0.24 * show.U, show.U * r); }
+    mouth(show) { return { x: this.x, y: show.floor - THROAT * this.size(show) / show.H }; }
+    // Holds something in its cheeks for a moment. back: the id of what comes out again; 0 when it was only a snack.
+    swallow(show, rgb, back, hold = 0.4) { this.open = 1; this.rgb = rgb; this.hold = back ? hold : 0.3; this.full = 0.001; this.id = back; show.sound.play('croak', { pitch: 0.8, level: 0.7 }); show.shake(0.25); }
+    leave(show) { if (this.going) return; this.going = true; this.smoke(show, 0.4); show.sound.play('poof', { level: 0.6 }); }
+    update(dt, show) {
+      this.t += dt; const spits = this.full > this.hold && this.id; if (this.full) { this.full += dt; if (this.full > this.hold + (this.id ? 0.5 : 0)) { if (this.id) this.leave(show); else this.full = 0; } }
+      const to = (v, goal, s) => v + (goal - v) * (1 - Math.exp(-dt / s)); this.open = to(this.open, spits || (!this.full && this.wide) ? 1 : 0, 0.05); this.puff = to(this.puff, this.full && !spits ? 1 : 0, 0.06);
+      if (this.going) this.out += dt; return this.out < 0.14 && this.t < 12;
+    }
+    front(x, show) {
+      const { W, H, U } = show, up = quick(clamp(this.t / 0.2)), k = this.size(show) * (0.5 + 0.5 * up), q = 0.07 * Math.sin(this.t * 26) * Math.exp(-this.t * 5) + 0.012 * Math.sin(this.t * 4);
+      x.save(); x.translate(W * this.x, H * show.floor + 0.01 * U); x.scale(k * (1 - q), k * (1 + q)); drawToad(x, this.t, this.open, this.puff); x.restore();
+      if (this.full && this.id) { const m = this.mouth(show); light(x, m.x * W, m.y * H, U * (this.full > this.hold ? 0.34 : 0.24), this.rgb, 0.75); }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Black flames, that go on burning
+   * ------------------------------------------------------------------ */
+  // One flame, its foot at (px, py), black with a violet edge.
+  function blackFlame(x, px, py, w, h, t, seed) {
+    const lean = Math.sin(t * 5 + seed * 2.1) * w * 0.4, tall = h * (0.84 + 0.16 * Math.sin(t * 9 + seed * 3.7));
+    for (const [q, c] of [[1.34, '#8f3bff'], [1.16, '#d6b0ff'], [1, '#0d0716']]) { const s = w * q; x.fillStyle = c; x.beginPath(); x.moveTo(px - s * 0.5, py); x.bezierCurveTo(px - s * 0.8, py - tall * 0.35, px - w * 0.12 + lean * 0.3, py - tall * 0.55, px + lean, py - tall * (0.86 + 0.14 * q)); x.bezierCurveTo(px + w * 0.16 + lean * 0.4, py - tall * 0.62, px + s * 0.84, py - tall * 0.36, px + s * 0.5, py); x.quadraticCurveTo(px, py + s * 0.32, px - s * 0.5, py); x.fill(); }
+  }
+  class Burn {
+    constructor(show) { this.t = this.power = 0; this.over = false; show.sound.play('ignite', { level: 0.8 }); }
+    get plain() { return true; }
+    get left() { return 1; }
+    update(dt) { this.t += dt; this.power = clamp(this.power + (this.over ? -dt / 0.35 : dt / 0.25)); return (!this.over || this.power > 0) && this.t < 12; }
+    front(x, show) {
+      const { W, H, U } = show, n = Math.max(7, Math.round(W / U * 9)), p = smooth(this.power); light(x, W / 2, H * show.floor, U * 0.7, '150,70,255', 0.35 * p);
+      for (const row of [0, 1]) for (let i = 0; i < n; i++) { const s = (i + 0.5 + row * 0.5) / n; blackFlame(x, s * W, H * show.floor + U * 0.02, U * 0.12, U * p * (0.13 + 0.15 * hash(i + row * 31) + 0.16 * Math.abs(s - 0.5)) * (row ? 0.7 : 1), this.t, i + row * 17); }
+    }
+  }
+
+  NJ.blackFlame = blackFlame;
   NJ.dragon = { head: dragonHead, ribbon, DEEP, BLUE, SKY, FOAM };
   NJ.log = drawLog;
-  NJ.jutsu = { swap: Swap, cloak: Cloak, dragon: Dragon, sharingan: Sharingan, wall: Wall, gather: Gather };
+  NJ.jutsu = { swap: Swap, cloak: Cloak, dragon: Dragon, sharingan: Sharingan, wall: Wall, gather: Gather, toad: Toad, burn: Burn };
 })(window);

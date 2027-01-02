@@ -9,7 +9,7 @@
   'use strict';
   const NJ = (root.NJ = root.NJ || {});
 
-  const APP = 'naruto-battle', VERSION = 3, HOME = 'https://geminikiller.github.io/naruto-battle/';
+  const APP = 'naruto-battle', VERSION = 4, HOME = 'https://geminikiller.github.io/naruto-battle/';
   const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789', LENGTH = 18, ROOM = 6;
   const GONE = 4000;                                             // milliseconds without a word
 

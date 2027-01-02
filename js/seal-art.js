@@ -62,6 +62,9 @@
     group([[[[26, 18], [-14, 22], [-20, -20], [22, -26]], 14, true], [[[4, -26], [-6, -52], [-9, -92]], 19]]) + crease([[-14, -66], [-1, -68]]) +
     group([[[[-25, -20], [6, -21]], 15.5]]) + group([[[[-29, -4], [6, -4]], 16]]) + group([[[[-27, 12], [5, 12.5]], 15.5]]) + group([[[[-22, 27], [4, 27]], 14]]);
 
+  // Thumb and little finger out, the other three folded.
+  const call = group([[[[-22, -16], [-46, -40], [-66, -70]], 17]]) + fingers([0, 0, 0, 1], false) + crease([[-52, -64], [-43, -71]]);
+
   // Two hands apart, two fingers each, leaning in until the tips touch.
   const tips = at('translate(-81 0) rotate(32)', two(12)) + at('translate(81 0) rotate(-32) scale(-1 1)', two(12));
 
@@ -85,6 +88,8 @@
   // A four-pointed throwing star, and chakra rising like steam.
   const star = '<path class="spot line" d="M0-40L10-11L40 0L11 10L0 40L-10 11L-40 0L-11-10Z"/><circle class="skin solid" cx="0" cy="0" r="6.5" stroke="none"/><circle class="line" cx="0" cy="0" r="6.5"/>';
   const steam = [[-52, -34, 0.9], [-31, -84, 0.8], [2, -98, 1], [35, -82, 0.8], [54, -32, 0.9]].map(([x, y, k]) => at(`translate(${x} ${y}) scale(${k})`, '<path class="spot line" d="M0 20C-15 9-10-7-2-15C4-22 3-29-1-36C15-27 19-10 11 2C7 8 7 14 0 20Z"/>')).join('');
+  const toad = '<path class="spot line" d="M-36 4C-38-14-22-20 0-20C22-20 38-14 36 4C34 20 18 24 0 24C-18 24-34 20-36 4Z"/>' + [-19, 19].map(x => `<circle class="spot line" cx="${x}" cy="-21" r="12"/><circle class="skin solid" cx="${x}" cy="-21" r="6" stroke="none"/><path class="line" d="M${x - 4}-21h8"/>`).join('') + '<path class="line" d="M-25 4C-12 13 12 13 25 4"/>';
+  const blade = '<path class="skin solid" stroke="none" d="M-6-26C-4-52 20-66 48-60C30-54 18-42 14-22Z"/><path class="line" d="M-6-26C-4-52 20-66 48-60C30-54 18-42 14-22"/>';
   const dash = crease([[-76, -66], [-48, -60]], [[-82, -42], [-50, -40]], [[-76, -18], [-48, -22]]);
 
   const ART = {
@@ -99,11 +104,16 @@
     swap: ['-84 -122 168 166', at('translate(18 26) scale(1.25)', puffs) + at('translate(-4 -2)', thumb)],
     wall: ['-92 -46 184 146', blocks + at('translate(-6 0) scale(1 -1)', thumb)],
     gather: ['-88 -142 176 180', steam + at('translate(0 2)', fist)],
+    toad: ['-92 -142 176 180', call + at('translate(-4 -104) scale(.82)', toad)],
     shuriken: ['-88 -126 176 170', dash + fist + at('translate(44 -84) rotate(14) scale(.9)', star)],
     // Power combos show what they are made of.
     blaze: ['-70 -84 140 140', at('translate(4 12) scale(1.75)', flame) + at('translate(0 46) scale(1.05)', spiral)],
     thunder: ['-70 -84 140 140', at('translate(0 46) scale(1.25)', spark) + at('translate(0 2) scale(1.35)', drop)],
     storm: ['-70 -84 140 140', at('translate(0 46) scale(1.3)', spark) + at('translate(0 34) scale(.86)', spiral)],
+    twin: ['-70 -84 140 140', at('translate(-24 22) scale(.95)', spiral) + at('translate(26 48) scale(.95)', spiral)],
+    gale: ['-74 -88 148 148', [0, 120, 240].map(a => at(`translate(0 -14) rotate(${a})`, blade)).join('') + at('translate(0 20) scale(.84)', spiral)],
+    black: ['-70 -84 140 140', at('translate(-34 34) scale(1.05)', flame) + at('translate(36 34) scale(1.05)', flame) + at('translate(0 44) scale(1.9)', flame.replace('spot line', 'ink solid').replace('skin solid', 'spot solid'))],
+    oil: ['-70 -84 140 140', at('translate(4 2) scale(1.5)', flame) + at('translate(0 24) scale(1.3)', toad)],
     // Signs one hand can make, for when the other one holds the phone.
     clone1: ['-150 -82 176 176', at('translate(24 6) rotate(-90)', half)],
     fire1: ['-78 -140 156 178', fingers([1, 0, 0, 0]) + at('translate(-29 -112) scale(.5)', flame)]

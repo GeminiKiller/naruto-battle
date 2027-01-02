@@ -22,19 +22,26 @@
     clone: { cost: 32, wait: 9, guards: 2 },        // hits that land on a clone instead
     teleport: { cost: 26, wait: 9, lasts: 4.5 },    // the next attack in this time comes from behind
     sharingan: { cost: 22, wait: 15, lasts: 8 },    // attacks at you are slower, signs are seen early
+    toad: { cost: 28, wait: 10, lasts: 3 },         // swallows the next attack from the front, and spits it back
     cloak: { cost: 0, below: 35, lasts: 8 },        // once a round, at low health
     shuriken: { cost: 0, hurt: 4, wind: 0.12, fly: 0.55, wait: 1.2 }, // free, and every jutsu brushes it aside
     gather: { cost: 0, hold: true },                // no cast: chakra comes faster for as long as the sign is held
-    // Power combos: two attacks that become one when both hands cast them together.
+    // Power combos: two jutsu that become one when they are cast together. A trick that goes
+    // into one is used up. cuts: a wall takes nothing off it. burns: seconds it goes on hurting.
     blaze: { of: ['rasengan', 'fire'], hurt: 42, wind: 0.5, fly: 1.35 },
     thunder: { of: ['chidori', 'dragon'], hurt: 48, wind: 0.6, fly: 1.4 },
-    storm: { of: ['rasengan', 'chidori'], hurt: 34, wind: 0.45, fly: 1.3 }
+    storm: { of: ['rasengan', 'chidori'], hurt: 34, wind: 0.45, fly: 1.3 },
+    twin: { of: ['rasengan', 'rasengan'], hurt: 37, wind: 0.45, fly: 1.3 },
+    gale: { of: ['clone', 'rasengan'], hurt: 38, wind: 0.5, fly: 1.2, cuts: true },
+    black: { of: ['sharingan', 'fire'], hurt: 28, wind: 0.5, fly: 1.35, burns: 5 },
+    oil: { of: ['toad', 'fire'], hurt: 45, wind: 0.6, fly: 1.4 }
   };
   const ATTACKS = Object.keys(JUTSU).filter(n => JUTSU[n].beats), COMBOS = Object.keys(JUTSU).filter(n => JUTSU[n].of);
-  const comboOf = (a, b) => COMBOS.find(n => a !== b && JUTSU[n].of.includes(a) && JUTSU[n].of.includes(b)) || null;
+  const comboOf = (a, b) => COMBOS.find(n => { const [p, q] = JUTSU[n].of; return (p === a && q === b) || (p === b && q === a); }) || null;
+  const LASTING = { clone: 'guards', sharingan: 'eyes', toad: 'toad' }; // what a trick leaves behind until it goes into a combo
   const weight = n => (JUTSU[n].of ? 2 : JUTSU[n].beats ? 1 : 0); // the heavier one flies on, whatever it meets
   const HANDS = ['L', 'R'];
-  const RULES = { health: 100, chakra: 100, start: 60, regen: 9, round: 60, ready: 3, pause: 4, wins: 2, rounds: 5, stronger: 1.25, behind: 0.55, slowed: 0.72, gone: 0.7, rage: 1.35, hide: 0.6, thirst: 1.7, refund: 8, gather: 15, open: 1.25, stun: 1, join: 0.9, patience: 0.6, broken: 0.5 };
+  const RULES = { health: 100, chakra: 100, start: 60, regen: 9, round: 60, ready: 3, pause: 4, wins: 2, rounds: 5, stronger: 1.25, behind: 0.55, slowed: 0.72, gone: 0.7, rage: 1.35, hide: 0.6, thirst: 1.7, refund: 8, gather: 15, open: 1.25, stun: 1, join: 0.9, patience: 0.6, broken: 0.5, spit: 0.4, burn: 2.4 };
 
   // The attack that beats this one, and what happens when two of them meet.
   const answerTo = name => ATTACKS.find(n => JUTSU[n].beats === name);
@@ -48,7 +55,7 @@
     next() {
       const { health, start } = this.rules;
       this.round++; this.phase = 'ready'; this.t = 0; this.left = this.rules.round; this.shots = [];
-      this.fighters = [0, 1].map(() => ({ health, chakra: start, guards: 0, swap: 0, gone: 0, behind: 0, eyes: 0, cloak: 0, wall: 0, cloaked: false, gather: false, stun: 0, wait: {}, signs: { L: null, R: null } }));
+      this.fighters = [0, 1].map(() => ({ health, chakra: start, guards: 0, swap: 0, gone: 0, behind: 0, eyes: 0, cloak: 0, wall: 0, toad: 0, burn: 0, trick: null, cloaked: false, gather: false, stun: 0, wait: {}, signs: { L: null, R: null } }));
       this.say('ready', { round: this.round });
     }
     say(type, more) { this.events.push({ type, ...more }); }
@@ -81,25 +88,31 @@
       if (name === 'swap') f.swap = j.lasts;
       if (name === 'wall') f.wall = j.lasts;
       if (name === 'clone') f.guards = j.guards;
+      if (name === 'toad') f.toad = j.lasts;
       if (name === 'teleport') { f.behind = j.lasts; f.gone = this.rules.gone; }
       if (name === 'sharingan') f.eyes = j.lasts;
       if (name === 'cloak') { f.cloak = j.lasts; f.cloaked = true; }
-      this.say('cast', { who, name, hand });
+      this.say('cast', { who, name, hand }); f.trick = { name, at: this.t };
+      const shot = this.shots.find(s => s.who === who && this.fresh(s) && comboOf(s.name, name)); if (shot) this.unite(shot, name, [shot]);
       return '';
     }
 
-    // Two attacks that fit together become one, if the other hand has only just cast its own.
+    // Two jutsu that fit together become one, if the other one has only just been cast.
+    fresh(s) { return !s.spat && s.t < this.rules.join && s.p < 0.45; }
     fuse(shot) {
-      const mate = this.shots.find(s => s !== shot && s.who === shot.who && s.hand !== shot.hand && s.t < this.rules.join && s.p < 0.45 && comboOf(s.name, shot.name)); if (!mate) return;
-      const name = comboOf(mate.name, shot.name), j = JUTSU[name], behind = mate.behind || shot.behind;
-      this.shots = this.shots.filter(s => s !== mate && s !== shot);
+      const mate = this.shots.find(s => s !== shot && s.who === shot.who && s.hand !== shot.hand && this.fresh(s) && comboOf(s.name, shot.name)), { trick } = this.fighters[shot.who];
+      if (mate) this.unite(shot, mate.name, [mate, shot]); else if (trick && this.t - trick.at < this.rules.join && comboOf(trick.name, shot.name)) this.unite(shot, trick.name, [shot]);
+    }
+    unite(shot, other, parts) {
+      const f = this.fighters[shot.who], name = comboOf(other, shot.name), j = JUTSU[name], behind = parts.some(s => s.behind);
+      this.shots = this.shots.filter(s => !parts.includes(s)); f.trick = null; if (LASTING[other]) f[LASTING[other]] = 0;
       const both = { id: ++this.ids, who: shot.who, name, hand: shot.hand, t: 0, wind: j.wind, fly: j.fly * (behind ? this.rules.behind : 1), p: 0, behind, boost: 1 };
-      this.shots.push(both); this.say('fuse', { who: both.who, name, id: both.id, ids: [mate.id, shot.id] });
+      this.shots.push(both); this.say('fuse', { who: both.who, name, id: both.id, ids: parts.map(s => s.id) });
     }
     // An attack waits a moment for the other hand, if that one is about to make it a combo.
     waiting(s) {
       const other = this.fighters[s.who].signs[s.hand === 'L' ? 'R' : 'L'];
-      return !!other && other.charge > 0.15 && !!comboOf(s.name, other.name) && (s.held || 0) < this.rules.patience;
+      return !s.spat && !!other && other.charge > 0.15 && !!comboOf(s.name, other.name) && (s.held || 0) < this.rules.patience;
     }
 
     step(dt) {
@@ -116,7 +129,8 @@
         f.stun = Math.max(0, f.stun - dt); f.gather = f.stun === 0 && gathers(f);
         f.chakra = Math.min(rules.chakra, f.chakra + income(f, rules) * dt);
         for (const n in f.wait) f.wait[n] = Math.max(0, f.wait[n] - dt);
-        for (const k of ['swap', 'gone', 'behind', 'eyes', 'cloak', 'wall']) if (f[k] > 0 && (f[k] -= dt) <= 0) { f[k] = 0; this.say('ends', { who, what: k }); }
+        if (f.burn > 0) f.health = Math.max(Math.min(1, f.health), f.health - rules.burn * dt); // it never deals the last blow
+        for (const k of ['swap', 'gone', 'behind', 'eyes', 'cloak', 'wall', 'toad', 'burn']) if (f[k] > 0 && (f[k] -= dt) <= 0) { f[k] = 0; this.say('ends', { who, what: k }); }
       });
       for (const s of this.shots) {
         if (s.t + dt >= s.wind && s.p === 0 && this.waiting(s)) { s.held = (s.held || 0) + dt; s.wind += dt; }
@@ -124,7 +138,7 @@
         if (s.t > s.wind) s.p = Math.min(1, s.p + dt / s.fly * (this.fighters[1 - s.who].eyes > 0 && !s.behind ? rules.slowed : 1));
       }
       this.meet();
-      for (const s of this.shots) if (!s.over && s.p >= 1) { s.over = true; this.land(s); }
+      for (const s of this.shots) if (!s.over && s.p >= 1 && this.phase === 'fight') { s.over = true; this.land(s); }
       this.shots = this.shots.filter(s => !s.over);
       if (this.phase === 'fight' && this.left <= 0) this.end('time');
     }
@@ -144,11 +158,16 @@
     land(s) {
       const who = 1 - s.who, f = this.fighters[who], by = this.fighters[s.who], { rules } = this, about = { who, name: s.name, id: s.id, behind: s.behind };
       if (f.swap > 0 || f.gone > 0) { f.chakra = Math.min(rules.chakra, f.chakra + rules.refund); return this.say('dodge', { ...about, how: f.swap > 0 ? 'swap' : 'teleport' }); }
-      const combo = !!JUTSU[s.name].of, broke = combo && f.wall > 0 && !s.behind; // a wall only takes half of a power combo, and falls
-      if (broke) f.wall = 0; else if (f.wall > 0 && !s.behind) return this.say('block', about);
+      const combo = !!JUTSU[s.name].of, broke = !combo || s.behind ? '' : f.toad > 0 ? 'toad' : f.wall > 0 ? 'wall' : ''; // either only takes half of a power combo, and is gone
+      if (broke) f[broke] = 0;
+      else if (f.toad > 0 && !s.behind) {
+        if (s.name === 'shuriken') return this.say('swallow', { ...about, back: 0 }); // not even a snack
+        const back = { id: ++this.ids, who, name: s.name, hand: 'R', t: 0, wind: rules.spit, fly: JUTSU[s.name].fly, p: 0, behind: false, boost: 1, spat: true };
+        f.toad = 0; this.shots.push(back); return this.say('swallow', { ...about, back: back.id });
+      } else if (f.wall > 0 && !s.behind) return this.say('block', about);
       if (f.guards > 0 && !s.behind) { f.guards = Math.max(0, f.guards - (s.name === 'dragon' || combo ? 2 : 1)); return this.say('guard', { ...about, left: f.guards }); }
-      const hurt = Math.max(1, Math.round(JUTSU[s.name].hurt * s.boost * (by.cloak > 0 ? rules.rage : 1) * (f.cloak > 0 ? rules.hide : 1) * (broke ? rules.broken : 1) * (f.gather ? rules.open : 1)));
-      f.health = Math.max(rules.endless ? 1 : 0, f.health - hurt); this.say('hit', { ...about, hurt, strong: s.boost > 1, broke, open: f.gather }); f.stun = rules.stun; f.gather = false; // a blow breaks your focus
+      const hurt = Math.max(1, Math.round(JUTSU[s.name].hurt * s.boost * (by.cloak > 0 ? rules.rage : 1) * (f.cloak > 0 ? rules.hide : 1) * (broke && !(broke === 'wall' && JUTSU[s.name].cuts) ? rules.broken : 1) * (f.gather ? rules.open : 1)));
+      f.health = Math.max(rules.endless ? 1 : 0, f.health - hurt); this.say('hit', { ...about, hurt, strong: s.boost > 1, broke, open: f.gather }); f.stun = rules.stun; f.gather = false; if (JUTSU[s.name].burns) f.burn = JUTSU[s.name].burns; // a blow breaks your focus
       if (f.health <= 0) this.end('out');
     }
 

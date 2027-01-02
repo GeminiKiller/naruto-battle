@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const NJ = (root.NJ = root.NJ || {});
-  const { JUTSU, ATTACKS, answerTo, comboOf } = NJ.rules;
+  const { JUTSU, ATTACKS, COMBOS, answerTo, comboOf } = NJ.rules;
 
   // sign: how long it holds a sign. rest: pause between its own attacks. react: how long
   // it needs to notice yours. see: how often it notices. smart: how often it then picks
@@ -21,8 +21,8 @@
   // the level: pace for its pauses, and how much it likes each of the other things.
   const STYLES = {
     shadow: {},
-    ember: { likes: { fire: 4, rasengan: 2.4, dragon: 0.4, chidori: 0.5 }, pace: 0.96, tricks: 0.5, twice: 1.9, star: 0.6, focus: 1.2, fond: [] },
-    tide: { likes: { dragon: 5, rasengan: 1.4, fire: 0.5 }, pace: 0.98, tricks: 1.15, twice: 0.8, star: 0.5, focus: 1.9, fond: ['wall', 'clone'] },
+    ember: { likes: { fire: 4, rasengan: 2.4, dragon: 0.4, chidori: 0.5 }, pace: 0.96, tricks: 0.5, twice: 1.9, star: 0.6, focus: 1.2, fond: ['toad'] },
+    tide: { likes: { dragon: 5, rasengan: 1.4, fire: 0.5 }, pace: 0.98, tricks: 1.15, twice: 0.8, star: 0.5, focus: 1.9, fond: ['wall', 'clone', 'toad'] },
     volt: { likes: { chidori: 5, rasengan: 1.3, fire: 0.5, dragon: 0.7 }, pace: 1, tricks: 1, twice: 1, star: 1.8, focus: 0.7, fond: ['teleport', 'sharingan'] }
   };
   function styled(level, style) {
@@ -73,8 +73,8 @@
     // A second attack from the other hand, if there is chakra for both. Two that become a
     // power combo come first.
     double(name) {
-      const spare = this.fight.fighters[this.who].chakra - JUTSU[name].cost, all = ATTACKS.filter(n => n !== name && JUTSU[n].cost <= spare), combos = all.filter(n => comboOf(n, name));
-      if (all.length && this.chance(this.is.twice)) this.also = { name: this.favour(combos.length && this.chance(0.7) ? combos : all), t: 0, takes: this.sign.takes * (1.05 + 0.25 * this.random()) };
+      const spare = this.fight.fighters[this.who].chakra - JUTSU[name].cost, can = n => JUTSU[n].cost <= spare && !this.fight.blocked(this.who, n), all = ATTACKS.filter(n => n !== name && can(n)), combos = [...new Set(COMBOS.flatMap(c => JUTSU[c].of))].filter(n => comboOf(n, name) && can(n));
+      if ((all.length || combos.length) && this.chance(this.is.twice)) this.also = { name: this.favour(combos.length && (!all.length || this.chance(0.7)) ? combos : all), t: 0, takes: this.sign.takes * (1.05 + 0.25 * this.random()) };
     }
     // An answer is signed in more of a hurry than an attack.
     start(name, hurry = 1) { this.sign = { name, t: 0, takes: this.is.sign * hurry * (0.9 + 0.2 * this.random()) }; }
@@ -92,11 +92,11 @@
     }
     answer(s) {
       const can = n => !this.fight.blocked(this.who, n), best = answerTo(s.name), pair = this.fight.shots.some(o => o !== s && o.who === s.who && o.name !== 'shuriken' && !o.behind && o.p < 0.7);
-      if (JUTSU[s.name].of) return this.chance(0.35 + 0.6 * this.is.smart * this.is.tricks) ? ['swap', 'wall'].find(n => can(n) && !(n === 'wall' && s.behind)) || null : null; // nothing stops a power combo
-      if (this.fight.fighters[this.who].wall > 0.8 && !s.behind) return null; // safe behind its wall
+      if (JUTSU[s.name].of) return this.chance(0.35 + 0.6 * this.is.smart * this.is.tricks) ? ['swap', 'wall'].find(n => can(n) && !(n === 'wall' && (s.behind || JUTSU[s.name].cuts))) || null : null; // nothing stops a power combo
+      const { wall, toad } = this.fight.fighters[this.who]; if (Math.max(wall, toad) > 0.8 && !s.behind) return null; // safe already
       if (pair && !s.behind && this.chance(0.7 * this.is.tricks) && can('wall')) return 'wall'; // one answer is not enough for two
       if (!s.behind && this.chance(this.is.smart) && can(best)) return best;
-      if (this.chance(0.6 * this.is.tricks)) { const safe = (s.behind ? ['swap'] : ['swap', 'wall']).filter(can); if (safe.length) return this.pick(safe); }
+      if (this.chance(0.6 * this.is.tricks)) { const safe = (s.behind ? ['swap'] : ['swap', 'wall', 'toad']).filter(can); const fond = safe.filter(n => this.is.fond.includes(n)); if (safe.length) return this.pick(fond.length && this.chance(0.6) ? fond : safe); }
       const any = ATTACKS.filter(n => can(n) && JUTSU[s.name].beats !== n);
       return !s.behind && any.length ? this.favour(any) : null;
     }
@@ -108,7 +108,7 @@
       if (me.behind > 0) { const heavy = ['dragon', 'fire', 'rasengan', 'chidori'].find(can); if (heavy) return heavy; }
       if (me.chakra < 48 && !coming && this.chance(is.focus)) { this.calm = { t: 0, until: this.between([1.2, 2.6]) }; return null; }
       if (this.chance(0.22 * is.tricks)) {
-        const tricks = ['clone', 'teleport', 'sharingan', ...(is.fond.includes('wall') ? ['wall'] : [])].filter(n => can(n) && !(n === 'clone' && me.guards) && !(n === 'teleport' && me.chakra < 56)), fond = tricks.filter(n => is.fond.includes(n));
+        const tricks = ['clone', 'teleport', 'sharingan', ...['wall', 'toad'].filter(n => is.fond.includes(n))].filter(n => can(n) && !(n === 'clone' && me.guards) && !(n === 'teleport' && me.chakra < 56)), fond = tricks.filter(n => is.fond.includes(n));
         if (you.guards && tricks.includes('teleport')) return 'teleport';
         if (tricks.length) return this.pick(fond.length && this.chance(0.7) ? fond : tricks);
       }

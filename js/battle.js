@@ -23,16 +23,21 @@
     clone: { tip: 'Cross your fingers', name: 'Shadow clone', short: 'Clones', kanji: '影分身の術', rgb: '255,142,46', how: 'Cross two fingers of each hand', one: 'Two fingers, sideways', does: 'Your clones take the next two hits.' },
     teleport: { tip: 'Two fingers', name: 'Teleport', short: 'Teleport', kanji: '飛雷神の術', rgb: '255,212,0', how: 'Two fingers up', does: 'You are behind your rival. Only a dodge can stop your next attack.' },
     sharingan: { tip: 'Make a ring', name: 'Sharingan', short: 'Sharingan', kanji: '写輪眼', rgb: '232,60,68', how: 'Thumb and index make a ring', does: 'You see the next sign early, and attacks on you are slower.' },
+    toad: { tip: 'Thumb and little finger', name: 'Toad', short: 'Toad', kanji: '蛙呼びの術', rgb: '112,186,72', how: 'Thumb and little finger out', does: 'It swallows the next attack and spits it back.' },
     gather: { tip: 'Hold up a fist', name: 'Gather chakra', short: 'Chakra', kanji: '気', rgb: '79,185,255', how: 'Hold up a fist', does: 'The blue bar fills faster while you hold it.' },
     cloak: { tip: 'Hold up a fist', name: 'Nine tails', short: 'Nine tails', kanji: '九尾の衣', rgb: '255,110,50', how: 'Hold up a fist', does: 'You hit harder and get hurt less.' }
   };
-  // Two attacks at once that become one.
+  // Two jutsu at once that become one.
   Object.assign(JUTSU, {
-    blaze: { name: 'Blazing Rasengan', short: 'Blazing', kanji: '灼熱螺旋丸', rgb: '255,106,31' },
-    thunder: { name: 'Thunder dragon', short: 'Thunder', kanji: '雷龍弾の術', rgb: '150,120,255' },
-    storm: { name: 'Storm Rasengan', short: 'Storm', kanji: '嵐螺旋丸', rgb: '93,125,255' }
+    blaze: { name: 'Blazing Rasengan', short: 'Blazing', kanji: '灼熱螺旋丸', rgb: '255,106,31', does: 'Hits hard.' },
+    thunder: { name: 'Thunder dragon', short: 'Thunder', kanji: '雷龍弾の術', rgb: '150,120,255', does: 'The hardest hit of all.' },
+    storm: { name: 'Storm Rasengan', short: 'Storm', kanji: '嵐螺旋丸', rgb: '93,125,255', does: 'Cheap and quick.' },
+    twin: { name: 'Twin Rasengan', short: 'Twin', kanji: '双螺旋丸', rgb: '31,164,255', does: 'The easiest one: both palms.' },
+    gale: { name: 'Wind star', short: 'Wind star', kanji: '風星の術', rgb: '25,184,196', does: 'Cuts straight through a wall.' },
+    black: { name: 'Black fire', short: 'Black fire', kanji: '黒炎の術', rgb: '150,80,255', does: 'Goes on burning for five seconds.' },
+    oil: { name: 'Toad fire', short: 'Toad fire', kanji: '蛙火の術', rgb: '255,174,31', does: 'The toad adds its oil to your fire.' }
   });
-  const NAMES = Object.keys(JUTSU).filter(n => !COST[n].of), KEYS = [...ATTACKS].sort((a, b) => NAMES.indexOf(a) - NAMES.indexOf(b)).concat(NAMES.filter(n => !COST[n].hurt && n !== 'cloak')), howTo = n => (touch && JUTSU[n].one) || JUTSU[n].how, artOf = n => (touch && NJ.sealArt(n, true)) || NJ.sealArt(n);
+  const NAMES = Object.keys(JUTSU).filter(n => !COST[n].of), KEYS = [...ATTACKS].sort((a, b) => NAMES.indexOf(a) - NAMES.indexOf(b)).concat(NAMES.filter(n => !COST[n].hurt && n !== 'cloak' && n !== 'toad')), keyOf = n => (n === 'shuriken' ? 'the space bar' : n === 'toad' ? 'T' : (KEYS.indexOf(n === 'cloak' ? 'gather' : n) + 1) % 10), howTo = n => (touch && JUTSU[n].one) || JUTSU[n].how, artOf = n => (touch && NJ.sealArt(n, true)) || NJ.sealArt(n);
   const LEVELS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
 
   const KEEP = 'naruto_battle';
@@ -79,7 +84,7 @@
   function pace(ms) { lag = clamp(lag + (ms > 60 ? 0.04 : -0.04), 0, 1); if (lag >= 1 && size < SIZES.length - 1) { size++; lag = 0; layout(); } }
   // From a spot in a panel, given as shares of it, to the canvas on top of both.
   const spot = (who, fx, fy) => { const b = boxes[who]; return { x: b.x + fx * b.w, y: b.y + fy * b.h }; };
-  const chest = who => { const { box } = worlds[who].matte; if (fight && fight.fighters[who].wall > 0) return spot(who, box ? clamp(box.cx, 0.25, 0.75) : 0.5, shows[who].low + 0.14); return spot(who, box ? clamp(box.cx, 0.15, 0.85) : 0.5, box ? clamp(box.top + 0.42 * (1 - box.top), 0.3, 0.75) : 0.6); };
+  const chest = who => { const { box } = worlds[who].matte, { toad } = shows[who].acts; if (toad && !toad.going) { const m = toad.mouth(shows[who]); return spot(who, m.x, m.y); } if (fight && fight.fighters[who].wall > 0) return spot(who, box ? clamp(box.cx, 0.25, 0.75) : 0.5, shows[who].low + 0.14); return spot(who, box ? clamp(box.cx, 0.15, 0.85) : 0.5, box ? clamp(box.top + 0.42 * (1 - box.top), 0.3, 0.75) : 0.6); };
 
   /* ------------------------------------------------------------------ *
    *  Your hands
@@ -125,7 +130,9 @@
   // to the other hand.
   let rest = 0, down = false;                         // a tap gathers chakra for a moment, and a finger that stays does for longer
   function press(name) {
-    if (!running || !fight || fight.phase !== 'fight' || pressed.L === name || pressed.R === name) return;
+    if (!running || !fight || fight.phase !== 'fight') return;
+    const again = pressed.R === name && !pressed.L && comboOf(name, name) && fight.fighters[YOU].chakra >= 2 * COST[name].cost; // tapped twice: one in each hand
+    if (!again && (pressed.L === name || pressed.R === name)) return;
     sound.unlock(); if (name === 'shuriken') { if (fight.cast(YOU, name, 'R')) pulse(cards[name].b, 'no'); return; }
     for (const k of HANDS) if (pressed[k] === 'gather') { pressed[k] = null; holds[k].reset(); } // the other hand has to rest
     if (name === 'gather') { letGo(); pressed.R = name; rest = 1.6; return; }
@@ -144,7 +151,7 @@
   /* ------------------------------------------------------------------ *
    *  What the rules say, and how it looks
    * ------------------------------------------------------------------ */
-  const CRY = { blaze: 'ドゴォォン', thunder: 'ズガァァン', storm: 'バリバリッ', fire: 'ドカァン', rasengan: 'ギュドン', chidori: 'バチィッ', dragon: 'ザッパァン' };
+  const CRY = { twin: 'ドゴォッ', gale: 'ズシャァッ', black: 'ボォォッ', oil: 'ゴォォォッ', blaze: 'ドゴォォン', thunder: 'ズガァァン', storm: 'バリバリッ', fire: 'ドカァン', rasengan: 'ギュドン', chidori: 'バチィッ', dragon: 'ザッパァン' };
   const guests = [null, null];                        // who stands behind whom after a teleport
   const HAPPENS = {
     ready({ round }) {
@@ -166,7 +173,7 @@
         const now = fight.shots.filter(s => s.who === who && s.t < 0.6 && s.name !== 'shuriken'); if (now.length === 2 && now[1].id === id && now[0].hand !== now[1].hand && !comboOf(now[0].name, now[1].name)) tale(who === YOU, now[0].name, `${who === YOU ? 'You throw' : `${rival()} throws`} <b>two at once</b>`, now[1].name);
         return;
       }
-      if (name === 'wall') show.cast('wall', w);
+      if (name === 'wall' || name === 'toad') show.cast(name, w);
       else if (!w.matte.box) { if (name === 'cloak' || name === 'swap') sound.play('poof'); if (name !== 'teleport') return; arrive(who); }
       else if (name === 'clone') show.guard(4, w);
       else if (name === 'teleport') arrive(who);
@@ -176,10 +183,12 @@
       if (who === YOU && name === 'cloak') sound.play('roar');
     },
 
-    // Two attacks became one: both lights run together, and the page holds its breath.
+    // Two jutsu became one: both lights run together, and the page holds its breath.
     fuse({ who, name, id, ids }) {
-      const show = shows[who], [a, b] = COST[name].of; for (const i of ids) { const at = air.finish(i, 'fuse'); if (at) air.poof(at.x, at.y, air.U * 0.1); }
+      const show = shows[who], w = worlds[who], [a, b] = COST[name].of; for (const i of ids) { const at = air.finish(i, 'fuse'); if (at) air.poof(at.x, at.y, air.U * 0.1); }
       if (show.acts.dragon && a !== 'dragon' && b !== 'dragon') show.acts.dragon = null;
+      if (a === 'clone') show.guard(0, w); if (a === 'sharingan') { late[who] = 0; const { sharingan } = show.acts; if (sharingan) sharingan.t = Math.max(sharingan.t, sharingan.life - 0.5); } if (a === 'toad' && show.acts.toad) show.acts.toad.swallow(show, NJ.arena.RGB.oil, id, COST.oil.wind);
+      if (b === 'fire' && show.fire) show.fire.end(); if (who === YOU && mode !== 'intro') say(`<b>${JUTSU[name].name}!</b> ${JUTSU[name].does}`, 2.2);
       card(who, name); tale(who === YOU, a, `${who === YOU ? 'Power combo' : `${rival()}'s power combo`}: <b>${JUTSU[name].name}</b>`, b); const at = chest(who);
       air.star(at.x, at.y, air.U * 0.42, SPOT[name], 0.38); air.say('合体', at.x, at.y - air.U * 0.3, 0.17, SPOT[name], { life: 0.9 }); show.flash(NJ.arena.RGB[name], 0.9); show.focus(0.5, 0.5, 0.5, '#15131c'); show.shake(1);
       sound.play('surge'); sound.play('roar', { pitch: 1.1, level: 0.8 }); freeze(0.14); if (who === YOU && navigator.vibrate) navigator.vibrate([40, 30, 90]); if (who === RIVAL) foe.strike();
@@ -198,12 +207,13 @@
     },
 
     hit({ who, name, id, hurt, strong, behind, broke, open }) {
-      if (broke && shows[who].acts.wall) { shows[who].acts.wall.fall(shows[who]); sound.play('stone'); }
+      if (broke === 'wall' && shows[who].acts.wall) { shows[who].acts.wall.fall(shows[who]); sound.play('stone'); } if (broke === 'toad' && shows[who].acts.toad) shows[who].acts.toad.leave(shows[who]);
+      if (COST[name].burns) shows[who].cast('burn', worlds[who]);
       if (name === 'shuriken') {
         const at = air.finish(id, 'hit') || chest(who); air.star(at.x, at.y, air.U * 0.13, '#dfe2ec', 0.22); sound.play('hit', { level: 0.35, side: who === YOU ? -0.3 : 0.3 }); shows[who].shake(0.25); if (who === RIVAL) foe.struck(0.5);
         if (open) tale(who === RIVAL, name, `<b>Shuriken</b> breaks ${who === YOU ? 'your' : `${rivalIn()}'s`} focus, <b>\u2212${hurt}</b>`, 'gather'); return;
       }
-      if (broke) tale(who === RIVAL, name, `<b>${JUTSU[name].name}</b> smashes ${who === YOU ? 'your' : `${rivalIn()}'s`} <b>wall</b>, <b>\u2212${hurt}</b>`, 'wall'); else tale(who === RIVAL, name, `<b>${JUTSU[name].name}</b> hits ${who === YOU ? 'you' : rivalIn()}${behind ? ' from behind' : ''}, <b>\u2212${hurt}</b>`);
+      if (broke) tale(who === RIVAL, name, `<b>${JUTSU[name].name}</b> ${broke === 'toad' ? 'is too big for' : COST[name].cuts ? 'cuts through' : 'smashes'} ${who === YOU ? 'your' : `${rivalIn()}'s`} <b>${broke}</b>, <b>\u2212${hurt}</b>`, broke); else tale(who === RIVAL, name, `<b>${JUTSU[name].name}</b> hits ${who === YOU ? 'you' : rivalIn()}${behind ? ' from behind' : ''}, <b>\u2212${hurt}</b>`);
       const show = shows[who], at = air.finish(id, 'hit') || chest(who), big = strong || hurt >= 24;
       air.star(at.x, at.y, air.U * (big ? 0.42 : 0.3), SPOT[name]); air.say(CRY[name] || CRY.dragon, at.x, at.y - air.U * (big ? 0.3 : 0.22), big ? 0.15 : 0.115, SPOT[name], { life: 0.9, wait: 0.04 });
       sound.play('hit', { level: big ? 1.1 : 0.85, side: who === YOU ? -0.3 : 0.3 }); if (name === 'dragon') sound.play('splash'); if (name === 'chidori') sound.play('zap', { level: 0.7 }); if (name === 'fire') sound.play('ignite', { level: 0.7 });
@@ -216,6 +226,10 @@
       const { wall } = shows[who].acts, at = air.finish(id, 'guard') || chest(who); if (wall) wall.struck(); shows[who].shake(0.5);
       air.star(at.x, at.y, air.U * 0.24, '#d9a066'); air.say('ガンッ', at.x, at.y - air.U * 0.18, 0.1, '#d9a066', { life: 0.7 }); sound.play('hit', { level: 0.6 }); sound.play('stone', { level: 0.45 }); freeze(0.05);
       tale(who === YOU, name, `${who === YOU ? 'Your' : `${rival()}'s`} <b>wall</b> stops <b>${JUTSU[name].name}</b>`, 'wall');
+    },
+    swallow({ who, name, id, back }) {
+      const show = shows[who], { toad } = show.acts; air.finish(id, 'swallow'); if (toad) toad.swallow(show, NJ.arena.RGB[name], back); if (!back) return;
+      tale(who === YOU, name, `${who === YOU ? 'Your' : `${rival()}'s`} <b>toad</b> swallows <b>${JUTSU[name].name}</b> and spits it back`, 'toad'); const at = chest(who); air.say('ゴクンッ', at.x, at.y - air.U * 0.24, 0.11, '#8ed15a', { life: 0.7 }); freeze(0.05);
     },
     guard({ who, name, id, left }) {
       tale(who === YOU, name, `${who === YOU ? 'Your' : `${rival()}'s`} <b>clone</b> takes <b>${JUTSU[name].name}</b>, ${left ? 'one left' : 'none left'}`, 'clone');
@@ -231,10 +245,10 @@
       if (who !== YOU) return; pulse(cards[name].b, 'no'); sound.play('knock', { level: 0.3, pitch: 1.5 });
       say(why === 'chakra' ? `<b>Not enough chakra</b> for ${JUTSU[name].name}. Hold up a fist to gather some.` : why === 'health' ? '<b>Nine tails only wakes</b> when your health is low.' : `<b>${JUTSU[name].name}</b> needs a moment before you can use it again.`, 1.8);
     },
-    ends({ who, what }) { if (what === 'behind') leave(who); const { wall } = shows[who].acts; if (what === 'wall' && wall) wall.fall(shows[who]); },
+    ends({ who, what }) { if (what === 'behind') leave(who); const { wall, toad, burn } = shows[who].acts; if (what === 'wall' && wall) wall.fall(shows[who]); if (what === 'toad' && toad) toad.leave(shows[who]); if (what === 'burn' && burn) burn.over = true; },
 
     round({ winner, why, wins }) {
-      air.reset(); for (const w of [YOU, RIVAL]) { leave(w); for (const p of Object.values(shows[w].palms)) p.forced = 0; if (shows[w].fire) shows[w].fire.end(); shows[w].guard(0, worlds[w]); if (shows[w].acts.wall) shows[w].acts.wall.fall(shows[w]); }
+      air.reset(); for (const w of [YOU, RIVAL]) { leave(w); for (const p of Object.values(shows[w].palms)) p.forced = 0; if (shows[w].fire) shows[w].fire.end(); shows[w].guard(0, worlds[w]); const { wall, toad, burn } = shows[w].acts; if (wall) wall.fall(shows[w]); if (toad) toad.leave(shows[w]); if (burn) burn.over = true; }
       if (winner !== null) { panels[1 - winner].classList.add('out'); shows[1 - winner].shake(1); if (winner === YOU) foe.struck(); }
       slow = why === 'out' && !calm ? 0.9 : 0; sound.play('gong', { pitch: winner === YOU ? 1.2 : 0.7 }); sound.charge(0);
       shout(why === 'out' ? 'K.O.' : 'Time!', winner === null ? 'Nobody wins this round' : `${winner === YOU ? 'You win' : `${rival()} wins`} the round`, 2.6);
@@ -266,9 +280,11 @@
 
   // Attacks leave their caster when they are ready.
   function launches() {
+    for (const who of [YOU, RIVAL]) { const { toad } = shows[who].acts; if (toad) toad.wide = fight.shots.some(s => s.who !== who && s.p > 0.45 && !s.behind); }
     for (const s of fight.shots) {
       if (s.t < s.wind || air.has(s.id)) continue;
-      const { who, name } = s, w = worlds[who], show = shows[who], m = w.matte.mouth, palm = show.palms[s.hand]; let from;
+      const { who, name } = s, w = worlds[who], show = shows[who], m = w.matte.mouth, palm = show.palms[s.hand], { toad } = show.acts; let from;
+      if (toad && toad.id === s.id && !toad.going) { const at = toad.mouth(show); if (COST[name].of) { if (show.fire) show.fire.end(); HANDS.forEach(k => { show.palms[k].forced = 0; }); } air.launch(s, spot(who, at.x, at.y), who === YOU ? [0.8, 0.95] : [0.6, 1.35]); sound.play('whoosh', { from: who === YOU ? 500 : 1800, to: who === YOU ? 2600 : 400, dur: 0.45, level: 0.7 }); sound.play('croak', { pitch: 1.25, level: 0.6 }); continue; }
       if (guests[who]) { from = spot(1 - who, guests[who].side, 0.55); }
       else if (name === 'fire') from = spot(who, m ? m.x : 0.5, m ? m.y + 0.12 : 0.5);
       else if (name === 'dragon') from = spot(who, 0.5, 0.35);
@@ -347,7 +363,7 @@
   NAMES.forEach((name, i) => {
     if (name === 'swap') $('signs').append(el('span', 'beats'));
     const j = JUTSU[name], b = el('button', `sign ${COST[name].beats ? 'attack' : name === 'shuriken' ? 'star' : 'trick'}`, `<span class="face"><span class="flood"></span><span class="art">${artOf(name)}</span><span class="how">${j.tip}</span><span class="name">${j.short}</span><span class="cost${name === 'cloak' ? ' free' : ''}">${COST[name].cost || { shuriken: '0', gather: '+', cloak: 'Low' }[name]}</span><span class="rest"></span></span>${COST[name].beats && i < 3 ? '<span class="arrow" aria-hidden="true"></span>' : ''}`);
-    b.type = 'button'; b.style.setProperty('--spot', `rgb(${j.rgb})`); const beats = COST[name].beats ? ` Beats ${JUTSU[COST[name].beats].name}.` : ''; b.title = `${howTo(name)}. Or press ${name === 'shuriken' ? 'the space bar' : (KEYS.indexOf(name === 'cloak' ? 'gather' : name) + 1) % 10}.${beats}`; b.dataset.name = name; b.setAttribute('aria-label', `${j.name}: ${howTo(name)}.${beats}`);
+    b.type = 'button'; b.style.setProperty('--spot', `rgb(${j.rgb})`); const beats = COST[name].beats ? ` Beats ${JUTSU[COST[name].beats].name}.` : ''; b.title = `${howTo(name)}. Or press ${keyOf(name)}.${beats}`; b.dataset.name = name; b.setAttribute('aria-label', `${j.name}: ${howTo(name)}.${beats}`);
     b.addEventListener('click', e => { if (name !== 'gather' || !e.detail) press(name); }); $('signs').append(b); cards[name] = { b, v: 0, w: 0 };
     if (name === 'gather') b.addEventListener('pointerdown', () => { down = true; press(name); });
   });
@@ -362,10 +378,10 @@
   function threat() {
     const early = fight.fighters[YOU].eyes > 0 ? 0.02 : 0.2, { signs } = fight.fighters[RIVAL], shots = fight.shots.filter(s => s.who === RIVAL && s.p < 0.8 && s.name !== 'shuriken');
     const coming = [...HANDS.map(k => signs[k]).filter(s => s && s.name !== 'gather' && s.charge > early).sort((a, b) => b.charge - a.charge), ...shots]; if (!coming.length) return fight.fighters[RIVAL].gather ? { name: 'gather', v: 1, title: 'Gathers chakra', cards: ['shuriken'], calm: true } : null;
-    const [first] = coming, hurts = coming.filter(s => COST[s.name].hurt), behind = shots.some(s => s.behind), flying = shots.find(s => COST[s.name].of), made = flying ? flying.name : hurts.length > 1 ? comboOf(hurts[0].name, hurts[1].name) : null;
-    if (made && !behind) return { name: made, title: JUTSU[made].name, v: 1, cards: ['swap', 'wall'], combo: true };
+    const [first] = coming, hurts = coming.filter(s => COST[s.name].hurt), behind = shots.some(s => s.behind), flying = shots.find(s => COST[s.name].of), made = flying ? flying.name : coming.length > 1 ? comboOf(coming[0].name, coming[1].name) : null;
+    if (made && !behind) return { name: made, title: JUTSU[made].name, v: 1, cards: COST[made].cuts ? ['swap'] : ['swap', 'wall'], combo: true };
     const two = !behind && hurts.length > 1, answer = behind || two || !COST[first.name].hurt ? null : answerTo(first.name);
-    return { name: first.name, title: two ? `${JUTSU[hurts[0].name].short} and ${JUTSU[hurts[1].name].short}` : JUTSU[first.name].name, v: 'charge' in first ? first.charge : 1, answer, behind, two, cards: behind ? ['swap'] : two ? ['wall', 'swap'] : [answer], safe: !behind && fight.fighters[YOU].wall > 0.6 };
+    return { name: first.name, title: two ? `${JUTSU[hurts[0].name].short} and ${JUTSU[hurts[1].name].short}` : JUTSU[first.name].name, v: 'charge' in first ? first.charge : 1, answer, behind, two, cards: behind ? ['swap'] : two ? ['wall', 'swap'] : [answer], safe: behind ? '' : fight.fighters[YOU].toad > 0.6 ? 'Your toad will swallow it.' : fight.fighters[YOU].wall > 0.6 ? 'Your wall will stop it.' : '' };
   }
   let told = '';
   function tell(t) {
@@ -383,7 +399,7 @@
       const h = huds[who], bar = h.children[2], v = f.health / fight.rules.health;
       put(bar, 'v', v); bar.classList.toggle('low', v <= 0.35); bar.setAttribute('aria-valuenow', Math.round(f.health));
       put(h.children[3], 'v', f.chakra / fight.rules.chakra); h.children[3].setAttribute('aria-valuenow', Math.round(f.chakra / 10) * 10);
-      const on = [['wall', 'wall', 'Wall'], ['swap', 'swap', 'Dodge'], ['guards', 'clone', f.guards > 1 ? 'Clones ×2' : 'Clone'], ['behind', 'teleport', 'Behind'], ['eyes', 'sharingan', 'Sharingan'], ['cloak', 'cloak', 'Nine tails'], ['gather', 'gather', 'Chakra']].filter(([k]) => f[k] > 0), key = on.map(o => o[2]).join();
+      const on = [['wall', 'wall', 'Wall'], ['toad', 'toad', 'Toad'], ['burn', 'black', 'Burning'], ['swap', 'swap', 'Dodge'], ['guards', 'clone', f.guards > 1 ? 'Clones ×2' : 'Clone'], ['behind', 'teleport', 'Behind'], ['eyes', 'sharingan', 'Sharingan'], ['cloak', 'cloak', 'Nine tails'], ['gather', 'gather', 'Chakra']].filter(([k]) => f[k] > 0), key = on.map(o => o[2]).join();
       if (h.key !== key) { h.key = key; h.children[4].replaceChildren(...on.map(([, n, t]) => { const s = el('span', '', t); s.style.setProperty('--spot', `rgb(${JUTSU[n].rgb})`); return s; })); }
     });
     const secs = Math.max(0, Math.ceil(fight.left)); text($('clock'), Number.isFinite(secs) ? String(secs) : '∞'); $('clock').parentElement.classList.toggle('late', secs <= 10 && fight.phase === 'fight');
@@ -392,7 +408,7 @@
     const on = fight.phase === 'fight', me = fight.fighters[YOU], t = on && mode === 'fight' ? threat() : null, helps = net || level === 'easy' || me.eyes > 0;
     if (mode === 'intro') { const l = LESSONS[course.at]; tell(l && !course.done ? { name: l.show, pair: l.pair, v: l.pair ? 0 : chargeOf(l.show), title: `${course.at + 1} of ${LESSONS.length}: ${l.title}`, help: l.pair ? 'One finger, and an open palm' : howTo(l.show) } : null); }
     else if (mode === 'learn') { const n = lesson(); tell(n === TWICE ? { name: 'rasengan', v: 0, title: 'Two at once', help: 'One sign in each hand' } : n ? { name: n, v: chargeOf(n), title: JUTSU[n].name, help: howTo(n) } : null); }
-    else tell(t && { ...t, help: t.calm ? 'A shuriken breaks that.' : t.behind ? 'From behind! Thumbs up to dodge.' : t.combo ? (fight.blocked(YOU, 'swap') ? 'Power combo! A wall takes half.' : 'Power combo! Thumbs up to dodge.') : t.safe ? 'Your wall will stop it.' : t.two ? (fight.blocked(YOU, 'wall') ? 'Two at once! Thumbs up to dodge.' : 'Two at once! Thumbs down for a wall.') : !t.answer ? '' : helps ? `${JUTSU[t.answer].name} beats it.` : '' });
+    else tell(t && { ...t, help: t.calm ? 'A shuriken breaks that.' : t.behind ? 'From behind! Thumbs up to dodge.' : t.combo ? (fight.blocked(YOU, 'swap') && !COST[t.name].cuts ? 'Power combo! A wall takes half.' : 'Power combo! Thumbs up to dodge.') : t.safe ? t.safe : t.two ? (fight.blocked(YOU, 'wall') ? 'Two at once! Thumbs up to dodge.' : 'Two at once! Thumbs down for a wall.') : !t.answer ? '' : helps ? `${JUTSU[t.answer].name} beats it.` : '' });
     for (const n of NAMES) {
       const c = cards[n], why = on ? fight.blocked(YOU, n) : '', wait = COST[n].wait ? (me.wait[n] || 0) / COST[n].wait : 0;
       put(c.b, 'v', chargeOf(n)); put(c.b, 'w', mode === 'learn' ? 0 : wait);
@@ -415,6 +431,7 @@
     if (quiet > 0) return;
     if (mode === 'intro') { const l = LESSONS[course.at]; return say(course.done ? `<b>Well done.</b> ${l.well}` : l.line + (course.t > 9 && $('signs').offsetWidth ? ` Or tap the bright ${l.pair ? 'cards' : 'card'}.` : ''), 0.2); }
     if (mode === 'fight' && fight && fight.phase === 'fight' && (net || level === 'easy') && fight.fighters[YOU].chakra < 20 && !fight.fighters[YOU].gather) return say('<b>Low on chakra.</b> Hold up a fist to gather some.', 0.5);
+    if (mode === 'fight' && fight && fight.phase === 'fight' && (net || level === 'easy') && fight.fighters[RIVAL].toad > 0.4) return say('<b>That toad is hungry.</b> Wait, or it spits your attack back.', 0.3);
     if (mode === 'learn') { const n = lesson(); return say(n === TWICE ? `<b>Now two at once:</b> one sign in each hand${touch ? ', or tap two cards' : ''}.` : n ? `<b>${howTo(n)},</b> and hold it. ${learned.size} of ${NAMES.length} learned.` : '', 0.2); }
     if (fight && fight.phase === 'fight' && camera.hands.length === 2 && camera.hands.every(h => h.pose === 'two') && !all.some(h => h.seal)) return say('<b>Touch the tips</b> for a fireball, or cross them for clones.', 0.5);
     say('', 0);
@@ -556,7 +573,7 @@
   function resetBoard() { huds[RIVAL].firstElementChild.textContent = net ? 'Friend' : them().name; huds.forEach(h => { h.key = null; h.querySelectorAll('.pips i').forEach(p => p.classList.remove('on')); put(h.children[2], 'v', 1); put(h.children[3], 'v', 0.6); h.children[4].replaceChildren(); h.children[2].classList.remove('low'); }); text($('clock'), '60'); $('clock').parentElement.classList.remove('late'); }
 
   // Practice: a log to hit, no clock, and one sign after the other.
-  const TWICE = 'twice', learned = new Set(), ORDER = ['rasengan', 'gather', 'shuriken', 'swap', 'wall', 'dragon', 'chidori', 'fire', 'teleport', 'clone', 'sharingan', 'cloak', TWICE], lesson = () => ORDER.find(n => !learned.has(n)); let gathered = 0;
+  const TWICE = 'twice', learned = new Set(), ORDER = ['rasengan', 'gather', 'shuriken', 'swap', 'wall', 'dragon', 'chidori', 'fire', 'teleport', 'clone', 'sharingan', 'toad', 'cloak', TWICE], lesson = () => ORDER.find(n => !learned.has(n)); let gathered = 0;
   function know(name) { if (learned.has(name)) return; learned.add(name); if (!prefs.known.includes(name)) { prefs.known.push(name); keep(); } say(`<b>That was ${JUTSU[name].name}.</b> ${JUTSU[name].does || `It beats ${JUTSU[COST[name].beats].name}.`}`, 3); }
   function goLearn() {
     clear(); learned.clear(); mode = 'learn'; bot = null; resetBoard(); state('live');
@@ -603,10 +620,10 @@
     if ($('ring').children.length) return;
     const pic = n => { const e = el('span', 'art', artOf(n)); e.style.setProperty('--spot', `rgb(${JUTSU[n].rgb})`); return e; }, one = n => { const e = pic(n); e.innerHTML = NJ.sealArt(n, true) || artOf(n); return e; }, cell = (n, ...more) => { const e = el('div', 'who-' + n); e.append(pic(n), ...more); return e; };
     for (const n of [...ATTACKS].sort((a, b) => NAMES.indexOf(a) - NAMES.indexOf(b)).concat('dragon')) { if ($('ring').children.length) $('ring').append(el('i', '', 'beats')); $('ring').append(cell(n, el('b', '', JUTSU[n].short), el('small', '', howTo(n)))); }
-    for (const n of COMBOS) { const e = el('div'); e.append(one(COST[n].of[0]), el('i', '', '+'), one(COST[n].of[1]), el('b', '', JUTSU[n].name)); $('combos').append(e); }
+    for (const n of COMBOS) { const e = el('div'); e.append(one(COST[n].of[0]), el('i', '', '+'), one(COST[n].of[1]), el('b', '', JUTSU[n].name), el('small', '', JUTSU[n].does)); $('combos').append(e); }
     for (const n of ['gather', 'shuriken']) { const w = el('div'); w.append(el('b', '', JUTSU[n].name), el('small', '', howTo(n)), el('p', '', n === 'gather' ? 'Your other hand has to rest. You get hurt more meanwhile, and any hit breaks your focus.' : 'Costs nothing. It does little harm, and every jutsu brushes it aside, but it breaks the focus of a rival who gathers chakra.')); $('basics').append(cell(n, w)); }
-    const SAVES = { swap: ['Dodges everything for one second, from behind too.'], wall: ['Stops everything from the front for three seconds.'], clone: ['Your clones take the next two hits from the front. A dragon takes both at once.'], teleport: ['Dodges for a moment. Your next attack comes from behind, and only a dodge can stop it.'], sharingan: ['Shows the next sign early. Attacks on you are slower.'], cloak: ['Only at low health, once a round. You hit harder and get hurt less.'] };
-    for (const [n, [text]] of Object.entries(SAVES)) { const w = el('div'); w.append(el('b', '', JUTSU[n].name), el('small', '', howTo(n)), el('p', '', text)); $('saves').append(cell(n, w)); }
+    const SAVES = { toad: ['Swallows the next attack from the front within three seconds, and spits it back. A power combo is too big for it.'], swap: ['Dodges everything for one second, from behind too.'], wall: ['Stops everything from the front for three seconds.'], clone: ['Your clones take the next two hits from the front. A dragon takes both at once.'], teleport: ['Dodges for a moment. Your next attack comes from behind, and only a dodge can stop it.'], sharingan: ['Shows the next sign early. Attacks on you are slower.'], cloak: ['Only at low health, once a round. You hit harder and get hurt less.'] };
+    for (const [n, [text]] of Object.entries(SAVES).sort(([a], [b]) => NAMES.indexOf(a) - NAMES.indexOf(b))) { const w = el('div'); w.append(el('b', '', JUTSU[n].name), el('small', '', howTo(n)), el('p', '', text)); $('saves').append(cell(n, w)); }
   }
 
   let lock = null;
@@ -651,6 +668,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.key === 'Escape' && mode !== 'menu') return $('leave').click();
     if (e.key.toLowerCase() === 'm') return $('sound').click();
+    if (e.key.toLowerCase() === 't') return press('toad');
     if (e.key === ' ' && mode !== 'menu') { e.preventDefault(); return press('shuriken'); }
     const n = /^\d$/.test(e.key) && KEYS[(+e.key + 9) % 10]; if (n) { if (n === 'gather') down = true; press(n === 'gather' && wakes() ? 'cloak' : n); }
   });
